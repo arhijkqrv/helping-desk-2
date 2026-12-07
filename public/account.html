@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My account — Helping Desk</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/dashboard.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.6.6 1 1.4 1 2.5h6c0-1.1.4-1.9 1-2.5A6 6 0 0 0 12 3z"/></svg> Helping Desk</a>
+    <nav class="nav" id="staffNav" aria-label="Staff sections"></nav>
+  </header>
+
+  <main class="wide">
+    <section class="dash-head">
+      <div>
+        <h1>My account</h1>
+        <p id="scopeText">Your personal account at the help desk.</p>
+      </div>
+    </section>
+
+    <p id="pageError" class="banner" role="alert" hidden></p>
+    <p id="temporaryNote" class="banner info" hidden>You signed in with a temporary password.
+      Choose your own password to start working.</p>
+
+    <div class="grid-2">
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Profile</h2>
+            <p class="panel-sub">Only an admin can change these.</p>
+          </div>
+        </div>
+        <dl class="facts">
+          <dt>Name</dt><dd id="profileName">–</dd>
+          <dt>Email (login)</dt><dd id="profileEmail">–</dd>
+          <dt>Department</dt><dd id="profileDepartment">–</dd>
+          <dt>Role</dt><dd id="profileRole">–</dd>
+        </dl>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Change password</h2>
+            <p class="panel-sub">After a change every other browser signed in to this account is signed out.</p>
+          </div>
+        </div>
+        <form id="passwordForm" novalidate>
+          <label for="currentPassword">Current password</label>
+          <input id="currentPassword" type="password" autocomplete="current-password" required />
+          <label for="newPassword">New password</label>
+          <input id="newPassword" type="password" autocomplete="new-password" required />
+          <p class="note" id="passwordHint">A long phrase is better than a short tricky word.</p>
+          <label for="repeatPassword">New password again</label>
+          <input id="repeatPassword" type="password" autocomplete="new-password" required />
+          <button class="btn btn-primary btn-block" type="submit">Save password</button>
+          <p id="formMessage" class="form-message" role="alert"></p>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <script src="/lang/ru.js" defer></script>
+  <script src="/lang/kk.js" defer></script>
+  <script src="/common.js" defer></script>
+  <script src="/account.js" defer></script>
+</body>
+</html>

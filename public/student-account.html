@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My account — Helping Desk</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.6.6 1 1.4 1 2.5h6c0-1.1.4-1.9 1-2.5A6 6 0 0 0 12 3z"/></svg> Helping Desk</a>
+    <nav class="nav" id="studentNav" aria-label="Sections"></nav>
+  </header>
+
+  <main class="page">
+    <section class="card login-card">
+      <div class="icon-circle" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></div>
+      <h1>My account</h1>
+      <p class="subtitle">Your account at the help desk.</p>
+
+      <p id="pageError" class="banner" role="alert" hidden></p>
+      <p id="temporaryNote" class="banner info" hidden>You signed in with a temporary password.
+        Choose your own password to continue.</p>
+
+      <dl class="facts">
+        <dt>Name</dt><dd id="profileName">–</dd>
+        <dt>University email</dt><dd id="profileEmail">–</dd>
+      </dl>
+
+      <form id="passwordForm" novalidate>
+        <h2 class="form-title">Change password</h2>
+        <p class="note">After a change every other browser signed in to this account is signed out.</p>
+        <label for="currentPassword">Current password</label>
+        <input id="currentPassword" type="password" autocomplete="current-password" required />
+        <label for="newPassword">New password</label>
+        <input id="newPassword" type="password" autocomplete="new-password" required />
+        <p class="note" id="passwordHint">A long phrase is better than a short tricky word.</p>
+        <label for="repeatPassword">New password again</label>
+        <input id="repeatPassword" type="password" autocomplete="new-password" required />
+        <button class="btn btn-primary btn-block" type="submit">Save password</button>
+        <p id="formMessage" class="form-message" role="alert"></p>
+      </form>
+
+      <p class="card-footer footer-links">
+        <a href="/forgot-password.html">Forgot your password?</a>
+      </p>
+    </section>
+  </main>
+
+  <script src="/lang/ru.js" defer></script>
+  <script src="/lang/kk.js" defer></script>
+  <script src="/common.js" defer></script>
+  <script src="/student-account.js" defer></script>
+</body>
+</html>

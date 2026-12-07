@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Analytics — Helping Desk</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/dashboard.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.6.6 1 1.4 1 2.5h6c0-1.1.4-1.9 1-2.5A6 6 0 0 0 12 3z"/></svg> Helping Desk</a>
+    <nav class="nav" id="staffNav" aria-label="Staff sections"></nav>
+  </header>
+
+  <main class="wide">
+    <section class="dash-head">
+      <div>
+        <h1>Analytics</h1>
+        <p id="scopeText">Loading...</p>
+      </div>
+    </section>
+
+    <section class="toolbar" aria-label="Filters">
+      <span class="toolbar-label">Period</span>
+      <div class="segmented" id="periodFilter" role="group" aria-label="Period">
+        <button type="button" data-value="7" aria-pressed="false">7 days</button>
+        <button type="button" data-value="30" aria-pressed="true">30 days</button>
+        <button type="button" data-value="90" aria-pressed="false">90 days</button>
+      </div>
+      <select id="departmentFilter" aria-label="Department" hidden>
+        <option value="">All departments</option>
+      </select>
+      <span class="spacer"></span>
+      <button id="csvButton" class="btn btn-quiet btn-small" type="button" disabled>Download CSV</button>
+    </section>
+
+    <p id="pageError" class="banner" role="alert" hidden></p>
+    <p id="demoNote" class="banner info" hidden></p>
+    <div id="content"></div>
+  </main>
+
+  <script src="/lang/ru.js" defer></script>
+  <script src="/lang/kk.js" defer></script>
+  <script src="/common.js" defer></script>
+  <script src="/charts.js" defer></script>
+  <script src="/analytics.js" defer></script>
+</body>
+</html>

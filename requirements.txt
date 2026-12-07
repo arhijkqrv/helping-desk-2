@@ -1,0 +1,8 @@
+# Exact versions the project was built and tested with (Python 3.14, October 2026).
+# Python 3.11 or newer is required.
+fastapi==0.142.2          # web framework
+uvicorn==0.54.0           # web server
+itsdangerous==2.2.0       # signed session cookies
+python-dotenv==1.2.4      # reads the .env file
+scikit-learn==1.9.1       # the NLP model (TF-IDF + logistic regression)
+openai==3.24.0            # optional LLM step, used only when OPENAI_API_KEY is set

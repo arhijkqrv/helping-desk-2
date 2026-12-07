@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>System check — Helping Desk</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/dashboard.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.6.6 1 1.4 1 2.5h6c0-1.1.4-1.9 1-2.5A6 6 0 0 0 12 3z"/></svg> Helping Desk</a>
+    <nav class="nav" id="staffNav" aria-label="Staff sections"></nav>
+  </header>
+
+  <main class="wide">
+    <section class="dash-head">
+      <div class="head-text">
+        <h1>System check</h1>
+        <p>Sprint 7: one request goes through the whole system, then a check finds a defect and confirms the fix.</p>
+      </div>
+      <div class="segmented" id="checkTabs" role="group" aria-label="What to show">
+        <button type="button" data-tab="way" aria-pressed="true">The way of a request</button>
+        <button type="button" data-tab="defect" aria-pressed="false">A defect and its fix</button>
+      </div>
+    </section>
+
+    <p id="pageError" class="banner" role="alert" hidden></p>
+
+    <!-- US7-1: one request from the form to the rating -->
+    <div id="wayTab" hidden>
+      <div id="exampleButtons" class="example-row" role="group" aria-label="Examples"></div>
+      <div class="flow">
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Steps</h2>
+            <span class="chip chip-outline">US7-1</span>
+          </div>
+          <div class="flow-actions">
+            <button class="btn btn-primary" type="button" id="nextButton">Next step</button>
+            <button class="btn btn-quiet" type="button" id="againButton">Start again</button>
+          </div>
+          <ol id="flowSteps" class="flow-steps"></ol>
+        </section>
+        <section class="panel" id="flowNow" aria-live="polite"></section>
+      </div>
+    </div>
+
+    <!-- US7-2 and US7-3: the check finds a defect and is run again after the fix -->
+    <div id="defectTab" hidden>
+      <section class="panel section-gap">
+        <div class="panel-head">
+          <div>
+            <h2>Run the check</h2>
+            <p class="panel-sub" id="checkNote"></p>
+          </div>
+          <div class="story-marks">
+            <span class="chip chip-outline">US7-2</span>
+            <span class="chip chip-outline">US7-3</span>
+          </div>
+        </div>
+        <label for="defectSelect">Training defect</label>
+        <div class="flow-actions">
+          <select id="defectSelect"></select>
+          <button class="btn btn-primary" type="button" id="runButton">1. Run the check</button>
+          <button class="btn btn-success" type="button" id="fixButton" disabled>2. Fix the defect and check again</button>
+        </div>
+      </section>
+      <div id="checkResult" aria-live="polite"></div>
+      <p id="realDefects" class="section-note" hidden></p>
+    </div>
+  </main>
+
+  <script src="/lang/ru.js" defer></script>
+  <script src="/lang/kk.js" defer></script>
+  <script src="/common.js" defer></script>
+  <script src="/system-check.js" defer></script>
+</body>
+</html>

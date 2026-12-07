@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student accounts — Helping Desk</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/dashboard.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.6.6 1 1.4 1 2.5h6c0-1.1.4-1.9 1-2.5A6 6 0 0 0 12 3z"/></svg> Helping Desk</a>
+    <nav class="nav" id="staffNav" aria-label="Staff sections"></nav>
+  </header>
+
+  <main class="wide">
+    <section class="dash-head">
+      <div>
+        <h1>Student accounts</h1>
+        <p>Students create their accounts themselves. A forgotten password is replaced with the link on the sign-in page; here an admin can give a temporary password or switch an account off.</p>
+      </div>
+    </section>
+
+    <p id="pageError" class="banner" role="alert" hidden></p>
+    <div id="passwordBox" class="banner info password-box" role="status" hidden></div>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Students</h2>
+          <p id="listNote" class="panel-sub"></p>
+        </div>
+      </div>
+      <div class="toolbar">
+        <input id="search" type="search" maxlength="100" placeholder="Search by name or email..." aria-label="Search by name or email" />
+      </div>
+      <div id="studentList" class="template-list"></div>
+    </section>
+  </main>
+
+  <script src="/lang/ru.js" defer></script>
+  <script src="/lang/kk.js" defer></script>
+  <script src="/common.js" defer></script>
+  <script src="/students.js" defer></script>
+</body>
+</html>

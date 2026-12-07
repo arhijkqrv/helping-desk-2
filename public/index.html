@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="One place for the questions of students: study, payments, IT, the dormitory. Describe the problem, and the right department answers. Search the frequent questions without an account." />
+  <title>Helping Desk — Student</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.6.6 1 1.4 1 2.5h6c0-1.1.4-1.9 1-2.5A6 6 0 0 0 12 3z"/></svg> Helping Desk</a>
+    <nav class="nav" id="studentNav" aria-label="Sections"></nav>
+  </header>
+
+  <main class="page home">
+    <!-- a guest: what the service is, the answers without an account, how it works on an example -->
+    <div id="guestHome" class="guest-home" hidden>
+      <section class="card hero">
+        <div class="icon-circle" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.6.6 1 1.4 1 2.5h6c0-1.1.4-1.9 1-2.5A6 6 0 0 0 12 3z"/></svg></div>
+        <h1>One place for every question of a student</h1>
+        <p class="subtitle">Study, payments, IT, the dormitory: describe the problem, and the right department answers.</p>
+        <div class="hero-search">
+          <label for="guestSearch">Look for an answer first</label>
+          <input id="guestSearch" type="search" autocomplete="off" placeholder="Describe your question in a few words..." />
+          <div id="guestResults" aria-live="polite"></div>
+        </div>
+        <div id="signInBox" class="signin-box">
+          <strong>Did not find the answer? Sign in and ask</strong>
+          <p class="note">With an account you see all your requests and the answers of the desk in one place.</p>
+          <p id="draftKept" class="note draft-kept" hidden>Your text is kept in this tab: it comes back after you sign in.</p>
+          <div class="actions">
+            <a id="signInLink" class="btn btn-primary" href="/student-login.html">Sign in</a>
+            <a id="registerLink" class="btn btn-secondary" href="/student-login.html?mode=register">Create an account</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- one request from the question to the answer: the department and the deadline are what the
+           AI really gives this text (tests/test_pages.py), so the example never promises more -->
+      <section class="panel">
+        <h2>How it works</h2>
+        <p class="panel-sub">An example: one request from the question to the answer.</p>
+        <ol class="how-steps">
+          <li>
+            <strong>You write in your own words</strong>
+            <p id="exampleText" class="how-quote">I can't log in to the student portal: the password reset link does not work.</p>
+          </li>
+          <li>
+            <strong>The system picks the department and the deadline</strong>
+            <div id="exampleRoute" class="how-chips"></div>
+            <p id="exampleDaysOff" class="meta" hidden></p>
+          </li>
+          <li>
+            <strong>You follow the answer under My requests</strong>
+            <div id="exampleStatus"></div>
+          </li>
+        </ol>
+      </section>
+
+      <section id="popularPanel" class="panel" hidden>
+        <h2>Frequent questions</h2>
+        <p id="popularDemo" class="banner info" hidden>Example answers for a demo. Replace them with the real answers of the university.</p>
+        <div id="popularList" class="faq-list"></div>
+        <p class="note"><a href="/faq.html">Open the FAQ page</a></p>
+      </section>
+
+      <p class="home-footer footer-links">
+        <span id="contactLine" hidden>Questions about the service: <a id="contactLink" href="/privacy.html"></a></span>
+        <a href="/privacy.html">Privacy</a>
+      </p>
+    </div>
+
+    <!-- a signed-in student: the form, and the student's own open requests next to it -->
+    <div id="homeGrid" class="home-grid">
+      <section id="formCard" class="card form-card" hidden>
+        <div class="icon-circle" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.6.6 1 1.4 1 2.5h6c0-1.1.4-1.9 1-2.5A6 6 0 0 0 12 3z"/></svg></div>
+        <h1>Need help?</h1>
+        <p class="subtitle">Describe your problem and let us route your request to the right person.</p>
+
+        <form id="requestForm" novalidate>
+          <p id="sendingAs" class="sending-as"></p>
+          <p id="draftBack" class="banner info" hidden>Your text from before the sign-in is back in the form.</p>
+          <div class="typical-row">
+            <span class="typical-label" id="typicalLabel">Typical requests:</span>
+            <div id="typicalForms" class="typical-forms" role="group" aria-labelledby="typicalLabel"></div>
+          </div>
+
+          <label for="subject"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10"/></svg> Subject</label>
+          <input id="subject" name="subject" type="text" maxlength="120" autocomplete="off" placeholder="In a few words, e.g. &quot;Wi-Fi does not work in the dormitory&quot;" required />
+
+          <label for="problem"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4V5z"/></svg> What do you need help with?</label>
+          <textarea id="problem" name="problem" placeholder="Describe the problem you are currently facing..." required></textarea>
+          <div class="hint">
+            <span>You can write in English, Русский or Қазақша.</span>
+            <span id="counter"></span>
+          </div>
+
+          <label for="details"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Additional details <span class="optional">(optional)</span></label>
+          <textarea id="details" name="details" class="short" maxlength="1000" placeholder="Course code, room number, contract number, what you have already tried..."></textarea>
+          <div id="formFiles"></div>
+
+          <section id="faqSuggestions" class="suggestions" aria-live="polite" hidden></section>
+
+          <button class="btn btn-primary btn-block" type="submit"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4 18-7z"/></svg> <span id="submitLabel">Send Request</span></button>
+          <p id="formMessage" class="form-message" role="alert"></p>
+          <div id="unclearBox" class="unclear-box" hidden>
+            <span>Is the text right as it is? You can still send it: the desk will ask you to explain the problem.</span>
+            <button id="sendAnywayBtn" class="btn btn-quiet btn-small" type="button">Send anyway</button>
+          </div>
+        </form>
+
+      </section>
+
+      <aside id="sidePanel" class="card side-panel" hidden>
+        <h2>Your open requests</h2>
+        <ul id="openList" class="side-list"></ul>
+      </aside>
+    </div>
+  </main>
+
+  <script src="/lang/ru.js" defer></script>
+  <script src="/lang/kk.js" defer></script>
+  <script src="/common.js" defer></script>
+  <script src="/app.js" defer></script>
+</body>
+</html>

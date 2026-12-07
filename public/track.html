@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Track a request — Helping Desk</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.6.6 1 1.4 1 2.5h6c0-1.1.4-1.9 1-2.5A6 6 0 0 0 12 3z"/></svg> Helping Desk</a>
+    <nav class="nav" id="studentNav" aria-label="Sections"></nav>
+  </header>
+
+  <main class="page">
+    <section class="card card-wide">
+      <div id="trackIcon" class="icon-circle" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></div>
+      <h1>Track your request</h1>
+      <p id="trackIntro" class="subtitle">Open a request from <a href="/my-requests.html">My requests</a>, or enter its ID.</p>
+
+      <form id="trackForm" novalidate>
+        <label for="codeInput">Request ID</label>
+        <input id="codeInput" type="text" autocomplete="off" spellcheck="false" maxlength="20" placeholder="HD-XXXXX-XXXXX" required />
+        <button class="btn btn-primary btn-block" type="submit">Check status</button>
+        <p id="trackMessage" class="form-message" role="alert"></p>
+      </form>
+
+      <div id="result" hidden></div>
+
+    </section>
+  </main>
+
+  <script src="/lang/ru.js" defer></script>
+  <script src="/lang/kk.js" defer></script>
+  <script src="/common.js" defer></script>
+  <script src="/track.js" defer></script>
+</body>
+</html>

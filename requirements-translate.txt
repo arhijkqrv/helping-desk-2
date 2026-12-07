@@ -1,0 +1,6 @@
+# Optional: machine translation of FAQ answers with Tilmash (app/translate.py).
+# Install only on the computer that runs the site with the translation model:
+#     pip install -r requirements-translate.txt
+# The model folder itself (models/tilmash-ct2) is made by scripts/convert_tilmash.py.
+ctranslate2==4.9.1        # runs the 8-bit model on the processor
+tokenizers==0.22.2        # cuts the text into the pieces the model knows

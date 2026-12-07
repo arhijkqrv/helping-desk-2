@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My requests — Helping Desk</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.6.6 1 1.4 1 2.5h6c0-1.1.4-1.9 1-2.5A6 6 0 0 0 12 3z"/></svg> Helping Desk</a>
+    <nav class="nav" id="studentNav" aria-label="Sections"></nav>
+  </header>
+
+  <main class="page">
+    <section class="card card-wide">
+      <div class="icon-circle" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg></div>
+      <h1>My requests</h1>
+      <p class="subtitle" id="whoText">Everything you sent to the help desk.</p>
+      <p id="pageError" class="form-message" role="alert"></p>
+      <div id="listTools" class="toolbar list-tools" hidden>
+        <select id="showFilter" aria-label="Show">
+          <option value="all">All requests</option>
+          <option value="open">Open</option>
+          <option value="waiting">Waiting for my answer</option>
+          <option value="resolved">Resolved</option>
+        </select>
+        <select id="sortOrder" aria-label="Order">
+          <option value="newest">Newest first</option>
+          <option value="oldest">Oldest first</option>
+        </select>
+        <span class="spacer"></span>
+        <span id="listCount" class="meta"></span>
+      </div>
+      <div id="requestList" class="my-list" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <script src="/lang/ru.js" defer></script>
+  <script src="/lang/kk.js" defer></script>
+  <script src="/common.js" defer></script>
+  <script src="/my-requests.js" defer></script>
+</body>
+</html>

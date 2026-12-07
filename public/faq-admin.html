@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FAQ editor — Helping Desk</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/dashboard.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.6.6 1 1.4 1 2.5h6c0-1.1.4-1.9 1-2.5A6 6 0 0 0 12 3z"/></svg> Helping Desk</a>
+    <nav class="nav" id="staffNav" aria-label="Staff sections"></nav>
+  </header>
+
+  <main class="wide">
+    <section class="dash-head">
+      <div>
+        <h1>FAQ answers</h1>
+        <p id="scopeText">Answers students see on the FAQ page and under the request form.</p>
+      </div>
+      <a class="btn btn-quiet" href="/faq.html" target="_blank" rel="noopener">Open the FAQ page</a>
+    </section>
+
+    <p id="pageError" class="banner" role="alert" hidden></p>
+
+    <div class="grid-2">
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2 id="formTitle">New answer</h2>
+            <p class="panel-sub">Write it so that it is true for every student. No names or personal details.</p>
+          </div>
+        </div>
+        <p id="draftNote" class="banner info" hidden>Taken from a conversation. Make the question general,
+          remove names and personal details, then tick "Published".</p>
+        <form id="faqForm" novalidate>
+          <label for="faqCategory">Category</label>
+          <select id="faqCategory" required></select>
+          <label for="faqLanguage">Language</label>
+          <select id="faqLanguage" required></select>
+          <label for="faqQuestion">Question</label>
+          <input id="faqQuestion" type="text" maxlength="200" placeholder="How do I ...?" required />
+          <label for="faqAnswer">Answer</label>
+          <textarea id="faqAnswer" placeholder="Short, clear steps." required></textarea>
+          <label class="check-row" for="faqPublished">
+            <input id="faqPublished" type="checkbox" checked />
+            <span>Published (students can see it)</span>
+          </label>
+          <label class="check-row" for="faqTranslate" id="translateRow" hidden>
+            <input id="faqTranslate" type="checkbox" checked />
+            <span>Also translate into the other languages (published together with this answer)</span>
+          </label>
+          <button class="btn btn-primary btn-block" type="submit" id="saveButton">Save answer</button>
+          <button class="btn btn-quiet btn-block" type="button" id="cancelButton" hidden>Cancel editing</button>
+          <p id="formMessage" class="form-message" role="alert"></p>
+        </form>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Answers</h2>
+            <p id="listNote" class="panel-sub"></p>
+          </div>
+          <select id="languageFilter" aria-label="Show answers in"></select>
+        </div>
+        <p id="listMessage" class="form-message" role="status"></p>
+        <div id="faqList" class="template-list"></div>
+      </section>
+    </div>
+  </main>
+
+  <script src="/lang/ru.js" defer></script>
+  <script src="/lang/kk.js" defer></script>
+  <script src="/common.js" defer></script>
+  <script src="/faq-admin.js" defer></script>
+</body>
+</html>

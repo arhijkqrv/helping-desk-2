@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Answers to frequent questions of students: study, payments, IT, the dormitory. In English, Russian and Kazakh." />
+  <title>FAQ — Helping Desk</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.6.6 1 1.4 1 2.5h6c0-1.1.4-1.9 1-2.5A6 6 0 0 0 12 3z"/></svg> Helping Desk</a>
+    <nav class="nav" id="studentNav" aria-label="Sections"></nav>
+  </header>
+
+  <main class="page">
+    <section class="card card-wide">
+      <div class="icon-circle" aria-hidden="true">?</div>
+      <h1>Frequently asked questions</h1>
+      <p class="subtitle">Many questions already have an answer. Look here first: it is faster than waiting for a reply.</p>
+
+      <label class="visually-hidden" for="faqSearch">Search the answers</label>
+      <input id="faqSearch" type="search" placeholder="Describe your question in a few words..." autocomplete="off" />
+
+      <p id="demoNote" class="banner info" hidden>Example answers for a demo. Replace them with the real answers of the university.</p>
+      <p id="pageError" class="form-message" role="alert"></p>
+      <div id="faqContent"></div>
+
+      <p class="card-footer">Did not find the answer? <a href="/">Send a request</a></p>
+    </section>
+  </main>
+
+  <script src="/lang/ru.js" defer></script>
+  <script src="/lang/kk.js" defer></script>
+  <script src="/common.js" defer></script>
+  <script src="/faq.js" defer></script>
+</body>
+</html>

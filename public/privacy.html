@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy notice — Helping Desk</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.6.6 1 1.4 1 2.5h6c0-1.1.4-1.9 1-2.5A6 6 0 0 0 12 3z"/></svg> Helping Desk</a>
+    <nav class="nav" id="studentNav" aria-label="Sections"></nav>
+  </header>
+
+  <main class="page">
+    <section class="card card-wide">
+      <h1>Privacy notice</h1>
+      <p class="subtitle">What happens to the data you give to the help desk.</p>
+      <p id="draftNote" class="banner info" hidden>Template text for a student project. A university must review it before real use.</p>
+
+      <div class="prose">
+        <h2>What we collect</h2>
+        <p>Your name, your university email address and a password (stored only as an irreversible hash),
+          the subject and text of your requests, the additional details you add and the messages you
+          write to the desk.</p>
+
+        <h2>What it is used for</h2>
+        <ul>
+          <li>to send your request to the right department and answer you;</li>
+          <li>to tell you about the status of your request;</li>
+          <li>to measure how quickly and how well the desk helps students.</li>
+        </ul>
+
+        <h2>Who sees it</h2>
+        <p>Staff of the department that handles your request and the help desk administrator.
+          Other students can not open your requests: a request opens only after you sign in.</p>
+
+        <h2>Automatic processing</h2>
+        <p>A program reads the text of your request and proposes its category and priority.
+          It runs on the same computer as this website. A person can always correct its decision.</p>
+        <p>While you type a request, its text is compared with the answers of the FAQ to suggest a ready
+          answer. This draft is not saved: your request is stored only when you press "Send Request".</p>
+        <p id="googleNote" hidden>If you sign in with Google, Google confirms who you are and gives this site your
+          name and university email address; Google also learns that you use this site.</p>
+        <p id="llmNote" hidden>The text of your request is also sent to an external AI service to write a
+          short summary for staff. Do not put passwords or document numbers into your request.</p>
+
+        <h2>Where and how long</h2>
+        <p>The data is stored in the database of this help desk.
+          <span id="retentionNote"></span></p>
+
+        <h2>Your rights</h2>
+        <p>You can ask to see, correct or delete your data earlier.
+          <span id="contactNote">Write to the help desk administrator.</span></p>
+
+        <h2>Legal basis</h2>
+        <p>Your consent, which you give by ticking the box when you create your account
+          (Law of the Republic of Kazakhstan "On personal data and their protection").</p>
+      </div>
+
+      <p class="card-footer"><a href="/">Back to the request form</a></p>
+    </section>
+  </main>
+
+  <script src="/lang/ru.js" defer></script>
+  <script src="/lang/kk.js" defer></script>
+  <script src="/common.js" defer></script>
+  <script src="/privacy.js" defer></script>
+</body>
+</html>

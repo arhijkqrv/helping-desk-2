@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Routing rules — Helping Desk</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/dashboard.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.6.6 1 1.4 1 2.5h6c0-1.1.4-1.9 1-2.5A6 6 0 0 0 12 3z"/></svg> Helping Desk</a>
+    <nav class="nav" id="staffNav" aria-label="Staff sections"></nav>
+  </header>
+
+  <main class="wide">
+    <section class="dash-head">
+      <div>
+        <h1>Routing rules</h1>
+        <p id="scopeText">Where new requests go. A change applies to new requests at once;
+          requests that are already here stay where they are.</p>
+      </div>
+      <p id="updatedText" class="panel-sub"></p>
+    </section>
+
+    <p id="pageError" class="banner" role="alert" hidden></p>
+
+    <form id="routingForm" novalidate>
+      <div class="grid-2">
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>Category → department</h2>
+              <p class="panel-sub">The AI decides the category; this table decides who gets the request.
+                Several categories may go to one department.</p>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table class="data rules-table">
+              <thead><tr><th scope="col">Category</th><th scope="col">Goes to</th></tr></thead>
+              <tbody id="rulesBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>Department names</h2>
+              <p class="panel-sub">How students and staff see each department, for example "IT Support".</p>
+              <p class="panel-sub">The usual names are translated into Russian and Kazakh; a name you change here is shown as you wrote it, in every language.</p>
+            </div>
+          </div>
+          <div id="namesBox" class="name-list"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>Manual check</h2>
+              <p class="panel-sub">When the AI is not sure, a person decides where the request belongs.
+                Nothing is lost: a category without a rule goes here as well.</p>
+            </div>
+          </div>
+          <label for="triageSelect">Uncertain requests go to</label>
+          <select id="triageSelect"></select>
+          <label for="thresholdInput">The AI must be at least this sure to route by itself (%)</label>
+          <input id="thresholdInput" type="number" inputmode="numeric" step="5" />
+          <label class="check-row" for="useTrained">
+            <input id="useTrained" type="checkbox" />
+            <span id="useTrainedText">Use the value chosen during training</span>
+          </label>
+          <p class="note" id="thresholdNote"></p>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>Try a request</h2>
+              <p class="panel-sub">Where would it go with the saved rules?</p>
+            </div>
+          </div>
+          <label for="tryText">Text of a request</label>
+          <textarea id="tryText" class="short" placeholder="The Wi-Fi in the dormitory does not work"></textarea>
+          <button class="btn btn-quiet" type="button" id="tryButton">Check</button>
+          <p id="tryResult" class="try-result" aria-live="polite"></p>
+        </section>
+      </div>
+
+      <div class="save-row">
+        <button class="btn btn-primary" type="submit" id="saveButton">Save rules</button>
+        <p id="saveMessage" class="form-message" role="alert"></p>
+      </div>
+    </form>
+  </main>
+
+  <script src="/lang/ru.js" defer></script>
+  <script src="/lang/kk.js" defer></script>
+  <script src="/common.js" defer></script>
+  <script src="/routing.js" defer></script>
+</body>
+</html>

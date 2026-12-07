@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Request submitted — Helping Desk</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.6.6 1 1.4 1 2.5h6c0-1.1.4-1.9 1-2.5A6 6 0 0 0 12 3z"/></svg> Helping Desk</a>
+    <nav class="nav" id="studentNav" aria-label="Sections"></nav>
+  </header>
+
+  <main class="page">
+    <section class="card submitted-card">
+      <div class="icon-circle" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></div>
+      <h1>Request submitted!</h1>
+      <p class="subtitle">Thanks for reaching out. Your request is safely with us.</p>
+
+      <div id="details" class="info-box" hidden>
+        <div class="label">Your request ID</div>
+        <div class="code-row">
+          <span id="code" class="code"></span>
+          <button id="copyBtn" class="btn btn-quiet btn-small" type="button">Copy</button>
+        </div>
+        <dl class="facts">
+          <dt>Subject</dt><dd id="subjectText"></dd>
+          <dt>Sent to</dt><dd id="routedTo"></dd>
+          <dt>Expected answer</dt><dd id="expected"></dd>
+        </dl>
+        <p id="filesNote" class="banner" hidden>The request was sent, but the files could not be attached. Open the request and attach them there.</p>
+        <p id="unclearNote" class="banner info" hidden>We could not understand the description. Please open the request and describe the problem in a few words: what happened, where and since when.</p>
+        <p class="note">You will always find it, with the answers of the desk, under My requests.</p>
+      </div>
+      <p id="fallback" class="note" hidden>Your request was saved. You will find it under My requests.</p>
+
+      <a id="trackLink" class="btn btn-primary btn-block" href="/track.html">Track my request</a>
+    </section>
+  </main>
+
+  <script src="/lang/ru.js" defer></script>
+  <script src="/lang/kk.js" defer></script>
+  <script src="/common.js" defer></script>
+  <script src="/submitted.js" defer></script>
+</body>
+</html>

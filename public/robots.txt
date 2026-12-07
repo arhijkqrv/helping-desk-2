@@ -1,0 +1,19 @@
+# Search engines may show the home page and the FAQ; the pages of students and staff stay out.
+User-agent: *
+Disallow: /api/
+Disallow: /dashboard.html
+Disallow: /analytics.html
+Disallow: /model.html
+Disallow: /routing.html
+Disallow: /system-check.html
+Disallow: /staff.html
+Disallow: /students.html
+Disallow: /templates.html
+Disallow: /faq-admin.html
+Disallow: /account.html
+Disallow: /student-account.html
+Disallow: /my-requests.html
+Disallow: /track.html
+Disallow: /submitted.html
+Disallow: /reset-password.html
+Allow: /

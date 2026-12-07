@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student sign in — Helping Desk</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.6.6 1 1.4 1 2.5h6c0-1.1.4-1.9 1-2.5A6 6 0 0 0 12 3z"/></svg> Helping Desk</a>
+    <nav class="nav" id="studentNav" aria-label="Sections"></nav>
+  </header>
+
+  <main class="page">
+    <section class="card login-card">
+      <div class="icon-circle" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></div>
+      <h1 id="loginTitle">Student sign in</h1>
+      <p class="subtitle" id="loginSubtitle">Sign in to send requests and follow the answers of the desk.</p>
+
+      <div class="segmented tabs-row" role="group" aria-label="Sign in or create an account">
+        <button type="button" id="signInTab" aria-pressed="true">Sign in</button>
+        <button type="button" id="registerTab" aria-pressed="false">Create account</button>
+      </div>
+
+      <form id="signInForm" novalidate>
+        <label for="loginEmail">University email</label>
+        <input id="loginEmail" type="email" autocomplete="username" maxlength="254" placeholder="student@university.edu" required />
+        <label for="loginPassword">Password</label>
+        <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Enter password..." required />
+        <button class="btn btn-primary btn-block" type="submit">Sign in</button>
+        <p id="signInMessage" class="form-message" role="alert"></p>
+        <p class="note forgot-row"><a href="/forgot-password.html">Forgot your password?</a></p>
+      </form>
+
+      <form id="registerForm" novalidate hidden>
+        <label for="regName">Your name</label>
+        <input id="regName" type="text" autocomplete="name" maxlength="100" placeholder="First and last name" required />
+        <label for="regEmail">University email</label>
+        <input id="regEmail" type="email" autocomplete="email" maxlength="254" placeholder="student@university.edu" required />
+        <p class="note" id="emailHint" hidden></p>
+        <label for="regPassword">Password</label>
+        <input id="regPassword" type="password" autocomplete="new-password" required />
+        <p class="note" id="passwordHint">At least 8 characters. A long phrase is better than a short tricky word.</p>
+        <label class="check-row" for="regConsent">
+          <input id="regConsent" type="checkbox" required />
+          <span>I agree to the processing of my personal data as described in the
+            <a href="/privacy.html" target="_blank" rel="noopener">privacy notice</a>.</span>
+        </label>
+        <button class="btn btn-primary btn-block" type="submit">Create account</button>
+        <p id="registerMessage" class="form-message" role="alert"></p>
+      </form>
+
+      <!-- after "Create account" while the email check is on (app/confirmations.py) -->
+      <section id="checkEmailBox" hidden>
+        <p id="checkEmailText" class="banner info" role="status"></p>
+        <div id="confirmDemoBox" class="demo-box" hidden>
+          <strong>Demo: email is not set up</strong>
+          <p>So the link is shown here instead of being sent. On a real site only the owner of the email gets it.</p>
+          <a id="confirmDemoLink" class="btn btn-quiet btn-block" href="/confirm-email.html">Open the link</a>
+        </div>
+        <button id="resendButton" class="btn btn-quiet btn-block" type="button">Send the link again</button>
+        <p id="resendMessage" class="form-message ok" role="status"></p>
+        <button id="backToSignIn" class="btn btn-quiet btn-block" type="button">Back to sign in</button>
+      </section>
+
+      <!-- a new student back from Google: check the name, agree, create the account -->
+      <form id="googleForm" novalidate hidden>
+        <p id="googleIntro" class="banner info"></p>
+        <label for="googleName">Your name</label>
+        <input id="googleName" type="text" autocomplete="name" maxlength="100" required />
+        <label class="check-row" for="googleConsent">
+          <input id="googleConsent" type="checkbox" required />
+          <span>I agree to the processing of my personal data as described in the
+            <a href="/privacy.html" target="_blank" rel="noopener">privacy notice</a>.</span>
+        </label>
+        <button class="btn btn-primary btn-block" type="submit">Create account</button>
+        <p id="googleMessage" class="form-message" role="alert"></p>
+      </form>
+
+      <div id="googleBox" hidden>
+        <p class="or-line">or</p>
+        <a id="googleButton" class="btn btn-quiet btn-block google-button" href="/api/auth/google/start"><svg class="icon" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg> Sign in with Google</a>
+      </div>
+
+      <div id="demoBox" class="demo-box" hidden>
+        <strong>Demo students</strong>
+        <p>Click a student to fill in the form. Shown only while DEMO_MODE is on.</p>
+        <ul id="demoList" class="demo-list"></ul>
+      </div>
+
+      <p class="card-footer footer-links">
+        <a href="/faq.html">Open the FAQ page</a>
+      </p>
+    </section>
+  </main>
+
+  <script src="/lang/ru.js" defer></script>
+  <script src="/lang/kk.js" defer></script>
+  <script src="/common.js" defer></script>
+  <script src="/student-login.js" defer></script>
+</body>
+</html>

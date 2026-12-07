@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Staff accounts — Helping Desk</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/dashboard.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.6.6 1 1.4 1 2.5h6c0-1.1.4-1.9 1-2.5A6 6 0 0 0 12 3z"/></svg> Helping Desk</a>
+    <nav class="nav" id="staffNav" aria-label="Staff sections"></nav>
+  </header>
+
+  <main class="wide">
+    <section class="dash-head">
+      <div>
+        <h1>Staff accounts</h1>
+        <p id="scopeText">Everybody who works at the desk has a personal account.</p>
+      </div>
+    </section>
+
+    <p id="pageError" class="banner" role="alert" hidden></p>
+    <div id="passwordBox" class="banner info password-box" role="status" hidden></div>
+
+    <div class="grid-2">
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2 id="formTitle">New account</h2>
+            <p class="panel-sub">The person gets a temporary password and chooses their own at the first sign-in.</p>
+          </div>
+        </div>
+        <form id="accountForm" novalidate>
+          <label for="accountName">Name</label>
+          <input id="accountName" type="text" maxlength="100" autocomplete="off" placeholder="First and last name" required />
+          <label for="accountEmail">Email (login)</label>
+          <input id="accountEmail" type="email" maxlength="254" autocomplete="off" placeholder="name@university.edu" required />
+          <label for="accountUnit">Works in</label>
+          <select id="accountUnit" required></select>
+          <button class="btn btn-primary btn-block" type="submit" id="saveButton">Create account</button>
+          <button class="btn btn-quiet btn-block" type="button" id="cancelButton" hidden>Cancel editing</button>
+          <p id="formMessage" class="form-message" role="alert"></p>
+        </form>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Accounts</h2>
+            <p id="listNote" class="panel-sub"></p>
+          </div>
+        </div>
+        <div id="accountList" class="template-list"></div>
+      </section>
+    </div>
+  </main>
+
+  <script src="/lang/ru.js" defer></script>
+  <script src="/lang/kk.js" defer></script>
+  <script src="/common.js" defer></script>
+  <script src="/staff.js" defer></script>
+</body>
+</html>

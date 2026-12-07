@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Templates — Helping Desk</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/dashboard.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.6.6 1 1.4 1 2.5h6c0-1.1.4-1.9 1-2.5A6 6 0 0 0 12 3z"/></svg> Helping Desk</a>
+    <nav class="nav" id="staffNav" aria-label="Staff sections"></nav>
+  </header>
+
+  <main class="wide">
+    <section class="dash-head">
+      <div>
+        <h1>Ready answers</h1>
+        <p id="scopeText">Templates you can insert when you answer a student.</p>
+      </div>
+    </section>
+
+    <p id="pageError" class="banner" role="alert" hidden></p>
+
+    <div class="grid-2">
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2 id="formTitle">New template</h2>
+            <p class="panel-sub">Use {name}, {code} and {department}: they are filled in automatically.</p>
+          </div>
+        </div>
+        <form id="templateForm" novalidate>
+          <label for="templateTitle">Title</label>
+          <input id="templateTitle" type="text" maxlength="80" placeholder="For example: Password reset steps" required />
+          <label for="templateLanguage">Language</label>
+          <select id="templateLanguage" required></select>
+          <label for="templateBody">Text</label>
+          <textarea id="templateBody" placeholder="Hello {name}, ..." required></textarea>
+          <button id="saveButton" class="btn btn-primary btn-block" type="submit">Save template</button>
+          <button id="cancelButton" class="btn btn-quiet btn-block" type="button" hidden>Cancel editing</button>
+          <p id="formMessage" class="form-message" role="alert"></p>
+        </form>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Templates</h2>
+            <p id="listNote" class="panel-sub"></p>
+          </div>
+        </div>
+        <div id="templateList" class="template-list"></div>
+      </section>
+    </div>
+  </main>
+
+  <script src="/lang/ru.js" defer></script>
+  <script src="/lang/kk.js" defer></script>
+  <script src="/common.js" defer></script>
+  <script src="/templates.js" defer></script>
+</body>
+</html>

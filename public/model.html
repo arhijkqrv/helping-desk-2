@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>About the system — Helping Desk</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/dashboard.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.6.6 1 1.4 1 2.5h6c0-1.1.4-1.9 1-2.5A6 6 0 0 0 12 3z"/></svg> Helping Desk</a>
+    <nav class="nav" id="staffNav" aria-label="Staff sections"></nav>
+  </header>
+
+  <main class="wide">
+    <section class="dash-head">
+      <div>
+        <h1>About the system</h1>
+        <p id="scopeText">How requests are classified, and how well.</p>
+      </div>
+    </section>
+
+    <p id="pageError" class="banner" role="alert" hidden></p>
+
+    <section class="panel playground section-title">
+      <div class="panel-head">
+        <div>
+          <h2>Try the model</h2>
+          <p class="panel-sub">Type any request in English, Russian or Kazakh. Nothing is saved.</p>
+        </div>
+      </div>
+      <form id="tryForm" novalidate>
+        <label class="visually-hidden" for="tryText">Request text</label>
+        <textarea id="tryText" placeholder="For example: Moodle shows an error when I upload my assignment, and the deadline is tonight"></textarea>
+        <button class="btn btn-primary" type="submit">Classify</button>
+        <span id="tryMessage" class="form-message" role="alert"></span>
+      </form>
+      <div id="tryResult"></div>
+    </section>
+
+    <div id="content"></div>
+  </main>
+
+  <script src="/lang/ru.js" defer></script>
+  <script src="/lang/kk.js" defer></script>
+  <script src="/common.js" defer></script>
+  <script src="/charts.js" defer></script>
+  <script src="/model.js" defer></script>
+</body>
+</html>

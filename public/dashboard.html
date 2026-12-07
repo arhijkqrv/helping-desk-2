@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Request Dashboard — Helping Desk</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/dashboard.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.6.6 1 1.4 1 2.5h6c0-1.1.4-1.9 1-2.5A6 6 0 0 0 12 3z"/></svg> Helping Desk</a>
+    <nav class="nav" id="staffNav" aria-label="Staff sections"></nav>
+  </header>
+
+  <main class="wide">
+    <section class="dash-head">
+      <div>
+        <h1>Help Request Dashboard</h1>
+        <p id="scopeText">Loading...</p>
+      </div>
+      <span id="queuePill" class="pill" hidden></span>
+    </section>
+
+    <nav id="counters" class="counters" aria-label="Lists of the queue"></nav>
+
+    <section id="filters" class="toolbar" aria-label="Filters">
+      <select id="statusFilter" aria-label="Status"></select>
+      <button id="filtersToggle" class="btn btn-quiet filters-toggle" type="button" aria-expanded="false" aria-controls="filters">Filters ▾</button>
+      <select id="sortOrder" class="phone-optional" aria-label="Order"></select>
+      <select id="priorityFilter" class="phone-optional" aria-label="Priority">
+        <option value="">Any priority</option>
+      </select>
+      <select id="ownerFilter" class="phone-optional" aria-label="Owner">
+        <option value="">Anybody's requests</option>
+        <option value="mine">Assigned to me</option>
+        <option value="free">Nobody's yet</option>
+      </select>
+      <select id="departmentFilter" class="phone-optional" aria-label="Department" hidden>
+        <option value="">All departments</option>
+      </select>
+      <input id="searchBox" type="search" placeholder="Search by name, email or text..." aria-label="Search" />
+      <button id="refreshBtn" class="btn btn-quiet" type="button">↻ Refresh</button>
+    </section>
+
+    <p id="pageError" class="banner" role="alert" hidden></p>
+    <div id="requests" class="request-list" aria-live="polite"></div>
+    <nav id="pager" class="pager" aria-label="Pages of the queue" hidden></nav>
+  </main>
+
+  <script src="/lang/ru.js" defer></script>
+  <script src="/lang/kk.js" defer></script>
+  <script src="/common.js" defer></script>
+  <script src="/dashboard.js" defer></script>
+</body>
+</html>
