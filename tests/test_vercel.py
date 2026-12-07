@@ -15,7 +15,8 @@ ROOT = Path(__file__).resolve().parent.parent
 # What GitHub and Vercel do not have (.gitignore) and what the site does not need to start
 NOT_ON_VERCEL = {".venv", "models", "data", ".env", ".git", ".pytest_cache", "convert-venv", "docs", "tests"}
 # Settings of this computer that must not leak into the "Vercel" run
-SETTINGS = ("DATA_DIR", "BASE_URL", "PORT", "DEMO_MODE", "SESSION_SECRET", "ATTACHMENT_MAX_MB", "SEED_DEMO_DATA")
+SETTINGS = ("DATA_DIR", "BASE_URL", "PORT", "DEMO_MODE", "SESSION_SECRET", "ATTACHMENT_MAX_MB", "SEED_DEMO_DATA",
+            "TURSO_DATABASE_URL", "TURSO_AUTH_TOKEN")
 
 
 def vercel(temp: Path, **settings) -> dict:

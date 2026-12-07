@@ -6,7 +6,7 @@ from contextlib import closing
 from datetime import timedelta
 
 from app import config, db, services, workflow
-from tests.conftest import demo_person, queue
+from tests.conftest import demo_person, queue, use_database_file
 
 PORTAL = "I can't log in to the student portal, the password reset link does not work"
 
@@ -355,7 +355,7 @@ def test_database_of_the_first_version_is_upgraded_without_losing_data(tmp_path,
         conn.commit()
         assert "rating" not in [c[1] for c in conn.execute("PRAGMA table_info(requests)")]
 
-    monkeypatch.setattr(config, "DB_PATH", old_file)
+    use_database_file(monkeypatch, old_file)
     db.init_db()
     db.init_db()                                              # starting twice changes nothing
     with closing(db.connect()) as conn:

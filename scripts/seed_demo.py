@@ -321,14 +321,25 @@ def add_showcase(conn, rng: random.Random, now, owners: dict) -> int:
 
 def seed_if_empty() -> bool:
     """Add the demo data to a database that has no requests at all, that is a new one.
-    The site calls it on its first request when SEED_DEMO_DATA is on (on Vercel the database
-    is new after every restart, defect D-16). True when the data was added."""
+    The site calls it on its first request when SEED_DEMO_DATA is on (on Vercel a database in a
+    file is new after every restart, defect D-16; Turso gets the data once). True when the data
+    was added."""
     db.init_db()
-    with closing(db.connect()) as conn:
-        if conn.execute("SELECT 1 FROM requests LIMIT 1").fetchone():
+    if has_requests():
+        return False
+    # With Turso the work is done in a working copy (seed below), and the check is made again
+    # in it: when another copy of the server added the data in the meantime, the rows of this
+    # copy collide with them and are not sent.
+    with db.working_copy():
+        if has_requests():
             return False
-    seed()
+        seed()
     return True
+
+
+def has_requests() -> bool:
+    with closing(db.connect()) as conn:
+        return conn.execute("SELECT 1 FROM requests LIMIT 1").fetchone() is not None
 
 
 def main() -> None:
@@ -341,7 +352,13 @@ def main() -> None:
 
 def seed(reset: bool = False, clear: bool = False) -> None:
     """What the command does: add the demo data; --reset removes the earlier demo data first,
-    --clear only removes it."""
+    --clear only removes it. With Turso the work is done in a local copy of the database, which
+    then goes to Turso in one transaction (app/db.py, working_copy)."""
+    if db.on_turso():
+        db.init_db()
+        with db.working_copy():
+            seed(reset=reset, clear=clear)
+        return
     db.init_db()
     classifier.load()
     with closing(db.connect()) as conn:

@@ -73,8 +73,8 @@ def env_dates(name: str) -> set[date]:
 
 # ----------------------------------------------------------------------- paths
 # On Vercel (vercel.com) the project folder is read-only: only the temporary folder can be
-# written, and Vercel empties it whenever it starts a new copy of the server. So the data there
-# lives only until the next restart: a demo, not a real help desk (defect D-16).
+# written, and Vercel empties it whenever it starts a new copy of the server. So a database in
+# a file lives there only until the next restart (defect D-16); with Turso (below) it lasts.
 # Vercel sets VERCEL=1 by itself; any other host where the project can not be written counts too.
 ON_VERCEL = bool(os.getenv("VERCEL"))
 _PROJECT_DATA = BASE_DIR / "data"
@@ -82,6 +82,11 @@ READ_ONLY_HOST = ON_VERCEL or not os.access(_PROJECT_DATA if _PROJECT_DATA.exist
 DATA_DIR = Path(os.getenv("DATA_DIR")
                 or (Path(tempfile.gettempdir()) / "helping-desk" if READ_ONLY_HOST else _PROJECT_DATA))
 DB_PATH = DATA_DIR / "helpdesk.sqlite3"
+# Turso (turso.tech): a database in the cloud, free for a site of this size (app/turso.py).
+# With these two settings the data, the files of conversations and the sign-in key are kept there,
+# so on Vercel nothing is lost on a restart. Without them the database is the file above.
+TURSO_DATABASE_URL = (os.getenv("TURSO_DATABASE_URL") or "").strip()
+TURSO_AUTH_TOKEN = (os.getenv("TURSO_AUTH_TOKEN") or "").strip()
 PUBLIC_DIR = BASE_DIR / "public"
 MODEL_DIR = BASE_DIR / "ml" / "model"
 MODEL_PATH = MODEL_DIR / "model.joblib"
@@ -444,10 +449,14 @@ TEMPLATE_SEED = [
 
 
 def session_secret() -> str:
-    """SESSION_SECRET from .env, otherwise a random secret kept in the data folder."""
+    """SESSION_SECRET from .env, otherwise a random secret kept in the database when it is Turso
+    (every copy of the server on Vercel needs the same one), else in the data folder."""
     from_env = (os.getenv("SESSION_SECRET") or "").strip()
     if from_env and from_env != "change-this-to-a-long-random-string":
         return from_env
+    if TURSO_DATABASE_URL:
+        from app import turso
+        return turso.shared_secret(TURSO_DATABASE_URL, TURSO_AUTH_TOKEN, "session", secrets.token_hex(32))
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     secret_file = DATA_DIR / ".session_secret"
     if not secret_file.exists():

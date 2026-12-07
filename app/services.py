@@ -181,11 +181,11 @@ def create_request(conn: sqlite3.Connection, name: str, email: str, problem: str
 
 def delete_request(conn: sqlite3.Connection, request_id: int) -> None:
     """Remove a demo request with everything that belongs to it; the caller commits. The history,
-    the messages and the emails go with the row, the files are on the disk and are removed here.
+    the messages and the emails go with the row, the files (on the disk, or in Turso) are removed here.
     Requests of students are never deleted: their personal data is removed after RETENTION_DAYS."""
     for message in conn.execute("SELECT file_stored FROM messages WHERE request_id = ? "
                                 "AND file_stored IS NOT NULL", (request_id,)).fetchall():
-        attachments.remove(message["file_stored"])
+        attachments.remove(message["file_stored"], conn)
     conn.execute("DELETE FROM requests WHERE id = ?", (request_id,))
 
 
@@ -556,7 +556,8 @@ def attach_file(conn: sqlite3.Connection, row: sqlite3.Row, author: str, file_na
         return staff_reply(conn, row, staff_name, f"📎 {name}", internal=internal, then=then, now=now,
                            staff_id=staff_id, file=file)
     except Exception:
-        attachments.remove(file["stored"])          # no message was written: no file without one
+        conn.rollback()                             # nothing of the failed answer is kept:
+        attachments.remove(file["stored"])          # no message was written, no file without one
         raise
 
 
@@ -668,7 +669,7 @@ def remove_old_personal_data(now: datetime | None = None) -> int:
                 (REMOVED_TEXT, db.to_iso(now), row["id"]))
             for message in conn.execute("SELECT file_stored FROM messages WHERE request_id = ? "
                                         "AND file_stored IS NOT NULL", (row["id"],)).fetchall():
-                attachments.remove(message["file_stored"])       # the files go with the messages
+                attachments.remove(message["file_stored"], conn)  # the files go with the messages
             conn.execute("DELETE FROM messages WHERE request_id = ?", (row["id"],))
             conn.execute("DELETE FROM notifications WHERE request_id = ?", (row["id"],))
             add_event(conn, row["id"], "anonymised", "System",

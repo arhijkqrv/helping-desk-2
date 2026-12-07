@@ -6,3 +6,4 @@ itsdangerous==2.2.0       # signed session cookies
 python-dotenv==1.2.4      # reads the .env file
 scikit-learn==1.9.1       # the NLP model (TF-IDF + logistic regression)
 openai==3.24.0            # optional LLM step, used only when OPENAI_API_KEY is set
+httpx==0.28.1             # talks to Turso, the database of the site on Vercel (app/turso.py)

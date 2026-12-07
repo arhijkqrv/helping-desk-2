@@ -266,7 +266,7 @@ def run(defect: str | None = None) -> dict:
             report.compare("analytics", None, "ratings", len(CASES), numbers["satisfaction"]["ratings"])
         finally:
             for message in conn.execute("SELECT file_stored FROM messages WHERE file_stored IS NOT NULL").fetchall():
-                attachments.remove(message["file_stored"])       # the only thing the check writes to the disk
+                attachments.remove(message["file_stored"])       # the only thing kept outside its database
 
     failed = [line for line in report.lines if not line["ok"]]
     return {

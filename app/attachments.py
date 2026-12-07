@@ -5,21 +5,23 @@ so it counts like any answer: a file from the student ends the waiting, the othe
 an email, the student sees "New answer".
 
 The files live in data/attachments under random names, outside public/, so no address opens
-them on its own. Only two routes give them out, and only after the usual checks: the student
-who owns the request, signed in (app/routes_public.py), and the staff who can see the request
-(app/routes_staff.py).
+them on its own. When the database is Turso (app/turso.py) they are kept in it instead, in the
+table file_parts: the disk of Vercel does not keep them. Only two routes give them out, and only
+after the usual checks: the student who owns the request, signed in (app/routes_public.py), and
+the staff who can see the request (app/routes_staff.py).
 """
 
 import secrets
 import sqlite3
 import unicodedata
+from contextlib import closing
 from pathlib import Path
-from urllib.parse import unquote
+from urllib.parse import quote, unquote
 
 from fastapi import HTTPException, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 
-from app import config
+from app import config, turso
 
 # What a file really is comes from its first bytes, not from its name or the browser's word.
 KINDS = [
@@ -31,8 +33,22 @@ NAME_MAX = 80                    # characters of a file name, without the extens
 FORBIDDEN_IN_NAMES = set('<>:"/\\|?*')
 
 
+PART_SIZE = 512 * 1024           # bytes of a file in one row of file_parts (Turso)
+
+
 def folder() -> Path:
     return config.DATA_DIR / "attachments"
+
+
+def in_database() -> bool:
+    """With Turso the files are kept in the database, otherwise in data/attachments."""
+    return bool(config.TURSO_DATABASE_URL)
+
+
+def database() -> turso.Connection:
+    """Turso itself, also while scripts/seed_demo.py fills a working copy of it (db.working_copy):
+    the copy has the tables, not the files."""
+    return turso.Connection(config.TURSO_DATABASE_URL, config.TURSO_AUTH_TOKEN)
 
 
 def too_big() -> HTTPException:
@@ -82,25 +98,83 @@ def clean_name(name: str, extension: str) -> str:
 
 def save(data: bytes, extension: str) -> str:
     """Writes the file under a random name and returns that name (kept in the database)."""
-    folder().mkdir(parents=True, exist_ok=True)
     stored = secrets.token_hex(16) + extension
+    if in_database():
+        # piece by piece, each saved on its own: Turso gives a transaction only a few seconds
+        with closing(database()) as conn:
+            for part, start in enumerate(range(0, len(data), PART_SIZE)):
+                conn.execute("INSERT INTO file_parts (stored, part, data) VALUES (?, ?, ?)",
+                             (stored, part, data[start:start + PART_SIZE]))
+                conn.commit()
+        return stored
+    folder().mkdir(parents=True, exist_ok=True)
     (folder() / stored).write_bytes(data)
     return stored
 
 
-def remove(stored: str | None) -> None:
-    if stored:
+def remove(stored: str | None, conn: sqlite3.Connection | None = None) -> None:
+    """Remove a stored file. `conn` = the caller's connection, when it is one to Turso: the file
+    goes in its transaction and the caller commits (a second connection would wait for that
+    transaction to end). Without it, or with a connection to another database (the System
+    check's own, a working copy), the file is removed at once."""
+    if not stored:
+        return
+    if not in_database():
         (folder() / stored).unlink(missing_ok=True)
+    elif isinstance(conn, turso.Connection):
+        conn.execute("DELETE FROM file_parts WHERE stored = ?", (stored,))
+    else:
+        with closing(database()) as own:
+            own.execute("DELETE FROM file_parts WHERE stored = ?", (stored,))
+            own.commit()
 
 
-def download(conn: sqlite3.Connection, request_id: int, message_id: int, *, for_student: bool) -> FileResponse:
+def read(stored: str) -> bytes | None:
+    """The bytes of a stored file, None when it is gone."""
+    if in_database():
+        with closing(database()) as conn:
+            parts = conn.execute("SELECT COUNT(*) FROM file_parts WHERE stored = ?", (stored,)).fetchone()[0]
+            if not parts:
+                return None
+            return b"".join(conn.execute("SELECT data FROM file_parts WHERE stored = ? AND part = ?",
+                                         (stored, part)).fetchone()[0] for part in range(parts))
+    path = folder() / stored
+    return path.read_bytes() if path.is_file() else None
+
+
+def exists(stored: str) -> bool:
+    if in_database():
+        with closing(database()) as conn:
+            return conn.execute("SELECT 1 FROM file_parts WHERE stored = ? LIMIT 1", (stored,)).fetchone() is not None
+    return (folder() / stored).is_file()
+
+
+def download(conn: sqlite3.Connection, request_id: int, message_id: int, *,
+             for_student: bool) -> FileResponse | Response:
     """The file of a message of this request. The caller has already checked who may see the
     request; a student never gets the file of an internal note."""
     message = conn.execute(
         "SELECT * FROM messages WHERE id = ? AND request_id = ? AND file_stored IS NOT NULL",
         (message_id, request_id)).fetchone()
-    if message is None or (for_student and message["internal"]) or not (folder() / message["file_stored"]).is_file():
+    if message is None or (for_student and message["internal"]):
         raise HTTPException(status_code=404, detail="File not found.")
     # inline: a picture or a PDF opens in a new tab of the browser
-    return FileResponse(folder() / message["file_stored"], media_type=message["file_type"],
-                        filename=message["file_name"], content_disposition_type="inline")
+    if not in_database():
+        if not (folder() / message["file_stored"]).is_file():
+            raise HTTPException(status_code=404, detail="File not found.")
+        return FileResponse(folder() / message["file_stored"], media_type=message["file_type"],
+                            filename=message["file_name"], content_disposition_type="inline")
+    data = read(message["file_stored"])
+    if data is None:
+        raise HTTPException(status_code=404, detail="File not found.")
+    return Response(data, media_type=message["file_type"],
+                    headers={"Content-Disposition": disposition(message["file_name"])})
+
+
+def disposition(name: str) -> str:
+    """The Content-Disposition header FileResponse writes: a name that is not plain Latin goes
+    as filename*=utf-8''..."""
+    quoted = quote(name)
+    if quoted != name:
+        return f"inline; filename*=utf-8''{quoted}"
+    return f'inline; filename="{name}"'

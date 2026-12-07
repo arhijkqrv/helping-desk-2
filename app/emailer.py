@@ -20,6 +20,9 @@ def send(conn: sqlite3.Connection, request_id: int | None, recipient: str,
     log_body: what the log keeps instead of the text, e.g. without a secret link."""
     status, error = "not_configured", None
     if config.EMAIL_ENABLED:
+        # what the caller has written is saved before the mail server is asked, which may take
+        # seconds: Turso gives a transaction only about 5 (app/turso.py)
+        conn.commit()
         try:
             message = EmailMessage()
             message["From"] = config.FROM_EMAIL

@@ -22,6 +22,14 @@ os.environ["WORK_HOURS"] = "00:00-24:00"     # every hour counts; tests/test_wor
 os.environ["AUTOMATIONS_IN_BACKGROUND"] = "false"
 # no translation model: the tests decide themselves when it is "installed" (tests/test_translate.py)
 os.environ["TRANSLATION_MODEL_DIR"] = os.path.join(os.environ["DATA_DIR"], "no-translation-model")
+os.environ["SESSION_SECRET"] = ""
+# TEST_WITH_TURSO=1 runs every test against a stand-in for Turso (tests/turso_server.py) instead of
+# the database file, so the same tests check app/turso.py. Never the Turso of a .env file.
+os.environ["TURSO_DATABASE_URL"] = os.environ["TURSO_AUTH_TOKEN"] = ""
+if os.getenv("TEST_WITH_TURSO"):
+    from tests.turso_server import TursoServer
+    TURSO = TursoServer(os.path.join(os.environ["DATA_DIR"], "turso.sqlite3")).start()
+    os.environ["TURSO_DATABASE_URL"], os.environ["TURSO_AUTH_TOKEN"] = TURSO.url, TURSO.token
 
 import pytest
 from fastapi.testclient import TestClient
@@ -52,6 +60,13 @@ def restore_accounts(conn) -> None:
         if _first_rows[table]:
             marks = ", ".join("?" * len(_first_rows[table][0]))
             conn.executemany(f"INSERT INTO {table} VALUES ({marks})", _first_rows[table])
+
+
+def use_database_file(monkeypatch, path) -> None:
+    """For a test of a database file of its own (a fresh one, one of an older version): the
+    file, also when TEST_WITH_TURSO runs the other tests on Turso."""
+    monkeypatch.setattr(config, "DB_PATH", path)
+    monkeypatch.setattr(config, "TURSO_DATABASE_URL", "")
 
 
 def confirm_link(client, link: str):

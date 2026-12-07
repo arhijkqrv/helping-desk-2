@@ -1,11 +1,18 @@
-"""SQLite database: connection, tables, departments and the first accounts."""
+"""SQLite database: connection, tables, departments and the first accounts.
+
+The database is the file data/helpdesk.sqlite3, or Turso in the cloud when TURSO_DATABASE_URL
+is set (app/turso.py): on Vercel a file does not last. Both understand the same SQL."""
 
 import os
+import shutil
 import sqlite3
-from contextlib import closing
-from datetime import datetime, timezone
+import tempfile
+import time
+from contextlib import closing, contextmanager
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
-from app import config
+from app import config, turso
 from app.security import hash_password, new_session_key, temporary_password
 
 SCHEMA = """
@@ -199,6 +206,15 @@ CREATE TABLE IF NOT EXISTS reply_templates (
     body       TEXT NOT NULL,
     created_at TEXT NOT NULL
 );
+
+-- The files of conversations when the database is Turso (app/attachments.py): the disk of
+-- Vercel does not keep them. With the database in a file they lie in data/attachments instead.
+CREATE TABLE IF NOT EXISTS file_parts (
+    stored TEXT NOT NULL,           -- the random name kept in messages.file_stored
+    part   INTEGER NOT NULL,        -- pieces of 512 KB, from 0
+    data   BLOB NOT NULL,
+    PRIMARY KEY (stored, part)
+);
 """
 
 # Columns added after the first version. A database created earlier gets them
@@ -253,14 +269,60 @@ def from_iso(value: str) -> datetime:
 
 
 # ----------------------------------------------------------------- connection
+# While the demo data are written (working_copy below), connect() opens a local copy.
+_working_copy: Path | None = None
+# Tables a working copy leaves out: the files are big and the demo data do not touch them.
+NOT_COPIED = ("file_parts",)
+
+
+def on_turso() -> bool:
+    return bool(config.TURSO_DATABASE_URL) and _working_copy is None
+
+
 def connect() -> sqlite3.Connection:
+    if _working_copy is not None:
+        return open_file(_working_copy)
+    if config.TURSO_DATABASE_URL:
+        return turso.Connection(config.TURSO_DATABASE_URL, config.TURSO_AUTH_TOKEN)
     config.DATA_DIR.mkdir(parents=True, exist_ok=True)
+    return open_file(config.DB_PATH)
+
+
+def open_file(path: Path) -> sqlite3.Connection:
     # check_same_thread=False: FastAPI may open and use the connection in different
     # worker threads, but one connection always serves only one request.
-    conn = sqlite3.connect(config.DB_PATH, timeout=10, check_same_thread=False)
+    conn = sqlite3.connect(path, timeout=10, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     return conn
+
+
+@contextmanager
+def working_copy():
+    """With Turso: while the block runs, connect() opens a copy of the Turso database in a local
+    file, and at the end the changes made in the copy go to Turso in one transaction.
+    scripts/seed_demo.py writes thousands of rows: one by one over the internet they would take
+    minutes, and Turso gives a transaction only about 5 seconds."""
+    global _working_copy
+    if not on_turso():          # a file already, or a copy is open: nothing to do
+        yield
+        return
+    folder = Path(tempfile.mkdtemp(prefix="helpdesk-copy-"))
+    remote = turso.Connection(config.TURSO_DATABASE_URL, config.TURSO_AUTH_TOKEN)
+    try:
+        with closing(sqlite3.connect(folder / "copy.sqlite3")) as local:
+            local.row_factory = sqlite3.Row
+            turso.copy_into(remote, local, skip=NOT_COPIED)
+            before = turso.snapshot(local, skip=NOT_COPIED)
+        _working_copy = folder / "copy.sqlite3"
+        yield
+        _working_copy = None
+        with closing(open_file(folder / "copy.sqlite3")) as local:
+            turso.apply(remote, turso.changes(before, local, skip=NOT_COPIED))
+    finally:
+        _working_copy = None
+        remote.close()
+        shutil.rmtree(folder, ignore_errors=True)
 
 
 def get_db():
@@ -300,12 +362,55 @@ def create_tables(conn: sqlite3.Connection) -> None:
 
 
 def init_db() -> None:
+    """Tables and the first rows. Every step is saved on its own: Turso gives a transaction only
+    about 5 seconds."""
+    with start_lock():
+        prepare()
+
+
+START_LOCK_SECONDS = 30
+
+
+@contextmanager
+def start_lock():
+    """On Turso Vercel may start two copies of the server at the same moment. One prepares the
+    database while the other waits, then finds everything ready: the columns, the accounts and
+    the ready answers are made once. A lock older than START_LOCK_SECONDS belongs to a copy
+    that stopped, and is taken over."""
+    if not on_turso():
+        yield
+        return
     with closing(connect()) as conn:
-        conn.execute("PRAGMA journal_mode = WAL")
+        conn.executescript("CREATE TABLE IF NOT EXISTS start_lock "
+                           "(id INTEGER PRIMARY KEY CHECK (id = 1), until TEXT NOT NULL)")
+        give_up = time.monotonic() + START_LOCK_SECONDS
+        while True:
+            now = utcnow()
+            taken = conn.execute(
+                """INSERT INTO start_lock (id, until) VALUES (1, ?)
+                   ON CONFLICT (id) DO UPDATE SET until = excluded.until WHERE start_lock.until < ?""",
+                (to_iso(now + timedelta(seconds=START_LOCK_SECONDS)), to_iso(now))).rowcount == 1
+            conn.commit()
+            if taken or time.monotonic() > give_up:
+                break
+            time.sleep(0.5)
+        try:
+            yield
+        finally:
+            conn.execute("DELETE FROM start_lock")
+            conn.commit()
+
+
+def prepare() -> None:
+    with closing(connect()) as conn:
+        if not on_turso():
+            conn.execute("PRAGMA journal_mode = WAL")
         create_tables(conn)
+        conn.commit()
         remove_shared_passwords(conn)
         seed_departments(conn)
         seed_routing(conn)
+        conn.commit()
         seed_staff(conn)
         seed_students(conn)
         seed_templates(conn)
@@ -406,6 +511,7 @@ def seed_staff(conn: sqlite3.Connection, restore: bool = False) -> None:
             row = conn.execute("SELECT * FROM staff WHERE email = ?", (email,)).fetchone()
             if row is None:
                 add_staff(conn, name, email, department, password, is_demo=True)
+                conn.commit()                   # one account at a time: hashing a password takes a while
             elif restore and not (row["is_demo"] and row["active"] and row["name"] == name
                                   and row["department"] == department):
                 conn.execute(
@@ -452,6 +558,7 @@ def seed_students(conn: sqlite3.Connection, restore: bool = False) -> None:
         row = conn.execute("SELECT * FROM students WHERE email = ?", (email,)).fetchone()
         if row is None:
             add_student(conn, name, email, password, is_demo=True)
+            conn.commit()
         elif restore and not (row["is_demo"] and row["name"] == name and row["active"]
                               and not row["must_change_password"]):
             conn.execute("""UPDATE students SET name = ?, password_hash = ?, session_key = ?, is_demo = 1,

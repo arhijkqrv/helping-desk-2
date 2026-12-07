@@ -9,7 +9,7 @@ from pathlib import Path
 
 from app import config, db
 from app.security import hash_password, verify_password
-from tests.conftest import demo_person
+from tests.conftest import demo_person, use_database_file
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -71,7 +71,7 @@ def test_d07_demo_mode_is_on_by_itself_only_on_this_computer():
 
 
 def test_first_admin_outside_demo_mode(tmp_path, monkeypatch, capsys):
-    monkeypatch.setattr(config, "DB_PATH", tmp_path / "fresh.sqlite3")
+    use_database_file(monkeypatch, tmp_path / "fresh.sqlite3")
     monkeypatch.setattr(config, "DEMO_MODE", False)
     db.init_db()
     printed = capsys.readouterr().out
@@ -93,7 +93,7 @@ def test_first_admin_outside_demo_mode(tmp_path, monkeypatch, capsys):
 
 
 def test_first_admin_password_can_come_from_the_env_file(tmp_path, monkeypatch, capsys):
-    monkeypatch.setattr(config, "DB_PATH", tmp_path / "fresh.sqlite3")
+    use_database_file(monkeypatch, tmp_path / "fresh.sqlite3")
     monkeypatch.setattr(config, "DEMO_MODE", False)
     monkeypatch.setattr(config, "FIRST_ADMIN_EMAIL", "head@university.edu")
     monkeypatch.setattr(config, "FIRST_ADMIN_PASSWORD", "A-much-better-password-42")
@@ -124,7 +124,7 @@ def test_database_with_shared_department_passwords_is_upgraded(tmp_path, monkeyp
                     'Medium', 'IT', 'standard', 'IT', 'Medium', 0.9, '2026-10-01T08:00:00Z', '2026-10-04T08:00:00Z');
         """)
 
-    monkeypatch.setattr(config, "DB_PATH", old_file)
+    use_database_file(monkeypatch, old_file)
     monkeypatch.setattr(config, "DEMO_MODE", False)
     monkeypatch.setattr(config, "FIRST_ADMIN_PASSWORD", "A-much-better-password-42")
     db.init_db()

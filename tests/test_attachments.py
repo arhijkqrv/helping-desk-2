@@ -45,11 +45,15 @@ def test_a_screenshot_opens_only_for_the_people_of_the_request(client, submit, l
     assert opened.headers["content-type"] == "image/png"
     assert opened.headers["content-disposition"].startswith("inline")
 
-    # the file lies outside public/ under a random name: no address but the checked one opens it
-    stored = list(attachments.folder().iterdir())
-    assert stored and all(config.PUBLIC_DIR not in path.parents for path in stored)
-    assert client.get(f"/attachments/{stored[0].name}").status_code == 404
-    assert client.get(f"/{stored[0].name}").status_code == 404
+    # the file lies outside public/ under a random name (on Turso: in the database), and no
+    # address but the checked one opens it
+    with closing(db.connect()) as conn:
+        stored = conn.execute("SELECT file_stored FROM messages WHERE file_stored IS NOT NULL").fetchone()[0]
+    assert attachments.exists(stored)
+    if not attachments.in_database():
+        assert config.PUBLIC_DIR not in (attachments.folder() / stored).parents
+    assert client.get(f"/attachments/{stored}").status_code == 404
+    assert client.get(f"/{stored}").status_code == 404
 
     # the department of the request opens it, another department does not
     login("IT")
@@ -141,9 +145,9 @@ def test_files_go_with_the_personal_data(client, submit):
         stored = conn.execute("SELECT file_stored FROM messages WHERE file_stored IS NOT NULL").fetchone()[0]
         conn.execute("UPDATE requests SET status = 'Resolved', resolved_at = '2020-01-01T00:00:00Z'")
         conn.commit()
-    assert (attachments.folder() / stored).is_file()
+    assert attachments.exists(stored)
     assert services.remove_old_personal_data() == 1
-    assert not (attachments.folder() / stored).exists()
+    assert not attachments.exists(stored)
 
 
 def test_file_names_are_cleaned():

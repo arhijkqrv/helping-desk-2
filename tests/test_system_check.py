@@ -52,7 +52,11 @@ def wrong_lines(view: dict) -> list[str]:
 
 
 def stored_files() -> list:
-    return sorted(attachments.folder().iterdir()) if attachments.folder().is_dir() else []
+    """The names of the stored files: in data/attachments, or in the database on Turso."""
+    if attachments.in_database():
+        with closing(db.connect()) as conn:
+            return sorted(row[0] for row in conn.execute("SELECT DISTINCT stored FROM file_parts"))
+    return sorted(path.name for path in attachments.folder().iterdir()) if attachments.folder().is_dir() else []
 
 
 def everything(conn) -> dict[str, list]:
