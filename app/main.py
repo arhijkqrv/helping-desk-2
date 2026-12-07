@@ -7,6 +7,7 @@ import asyncio
 import logging
 import mimetypes
 import re
+import threading
 from contextlib import asynccontextmanager, closing
 from pathlib import Path
 
@@ -68,6 +69,33 @@ app.add_middleware(
     same_site="lax",
     https_only=config.BASE_URL.startswith("https://"),
 )
+
+
+_demo_data_lock = threading.Lock()
+_demo_data_checked = False
+
+
+def add_demo_data_once() -> None:
+    """On Vercel the database is new after every restart (defect D-16): the first request fills
+    it with the demo data, which takes some seconds; requests that come meanwhile wait for it."""
+    global _demo_data_checked
+    with _demo_data_lock:
+        if _demo_data_checked:
+            return
+        try:
+            from scripts import seed_demo
+            if seed_demo.seed_if_empty():
+                log.info("Demo data added to the new database")
+        except Exception:
+            log.exception("Demo data could not be added")
+        _demo_data_checked = True
+
+
+@app.middleware("http")
+async def demo_data_first(request: Request, call_next):
+    if config.SEED_DEMO_DATA and config.DEMO_MODE and not _demo_data_checked:
+        await asyncio.to_thread(add_demo_data_once)
+    return await call_next(request)
 
 
 @app.middleware("http")

@@ -35,10 +35,11 @@ Severity: **P0** critical, blocks publishing · **P1** high · **P2** medium · 
 | D-13 | The FAQ search misses "не могу войти в портал" (second audit, N2) | FAQ search | P2 | Fixed, retested | `test_the_topic_of_the_text_finds_the_right_answer` |
 | D-14 | A deadline can fall at night (second audit, N4) | Deadlines | P2 | Fixed, retested | `tests/test_working_days.py` (13 tests) |
 | D-15 | A fire alarm or plain "smoke" in English got the priority Low (found 6 Dec) | AI urgency rules | P1 | Fixed, retested | `test_d15_*` (9 cases) |
+| D-16 | On Vercel every API request fails: the server writes into a read-only folder (found 8 Dec) | Start-up, settings | P0 | Fixed; retest on Vercel after the new version | `test_d16_*` (2) |
 
 Regression run after the fixes, 4 Nov 2026: **220 tests passed** (201 earlier tests and 19 new ones), 49 s.
 After D-09, 7 Nov 2026: **286 tests passed**. After D-10, 17 Nov 2026: **290 tests passed**. After D-11–D-14, 17 Nov 2026: **293 tests passed**. After D-15 and the acceptance tests in Gherkin,
-6 Dec 2026: **361 tests passed**.
+6 Dec 2026: **361 tests passed**. After D-16, 8 Dec 2026: **363 tests passed**.
 
 ## Defects
 
@@ -253,6 +254,31 @@ After D-09, 7 Nov 2026: **286 tests passed**. After D-10, 17 Nov 2026: **290 tes
 - **Retest, 6 December 2026:** the whole suite, 361 tests, passed; the acceptance scenario US2-2
   uses the same text. **Pass.**
 
+### D-16 On Vercel every API request fails (found on the published site on 8 December 2026, P0)
+
+- **Steps:** publish the project from GitHub on Vercel and open https://helping-desk-2.vercel.app.
+- **Expected:** step 2 of "How it works" shows the department and the deadline chosen by the AI,
+  the FAQ search answers, the sign-in pages work.
+- **Actual before the fix:** the pages opened (Vercel serves `public/` by itself), but every
+  `/api/...` request answered 500 `FUNCTION_INVOCATION_FAILED` after about 6 seconds, so nothing
+  behind the pages worked. On Vercel the project folder is read-only, and at start-up the server
+  wrote its session key (`data/.session_secret`) and then its database (`data/helpdesk.sqlite3`)
+  into it. A read-only copy of the project failed the same way on this computer
+  (`PermissionError: data/.session_secret`; with the key given, `unable to open database file`).
+- **Fix:** `app/config.py`: with `VERCEL=1` (Vercel sets it), and also whenever the project folder
+  can not be written, the data folder is the temporary folder
+  (`/tmp/helping-desk`), `BASE_URL` is the address Vercel gives, demo mode stays off without
+  `DEMO_MODE=true` (as D-07 requires), and a file in a conversation may be at most 4 MB (Vercel
+  takes requests of at most 4.5 MB). `app/main.py` and `scripts/seed_demo.py`: in demo mode a
+  database without requests gets the demo data on the first request (`SEED_DEMO_DATA`, on by
+  default on Vercel). Data on Vercel lives only until Vercel starts the server again.
+- **Test:** `tests/test_vercel.py::test_d16_the_site_starts_from_a_read_only_folder_and_adds_the_demo_data`
+  (a read-only copy of the project with `VERCEL=1` starts, gets the 36 example FAQ answers and the
+  demo requests, a demo student signs in and sends a request, nothing is written into the project)
+  and `test_d16_on_vercel_the_data_goes_to_the_temporary_folder`: both failed before the fix
+  (`PermissionError` on `data/.session_secret`; no `SEED_DEMO_DATA` setting) and pass now.
+- **Retest on Vercel:** waits for the new version to be published from GitHub.
+
 ## Mistakes found in the new tests themselves
 
 The first run of the end-to-end test failed twice for reasons in the test, not in the site:
@@ -271,7 +297,7 @@ stage 2, task 2.4). Done since: one row from 7 November (the "Administration" me
 ## Template for a new defect
 
 ```
-### D-16 <what goes wrong, in a few words> (<where it was found>, P0–P3)
+### D-17 <what goes wrong, in a few words> (<where it was found>, P0–P3)
 
 - **Steps:** ...
 - **Expected:** ...

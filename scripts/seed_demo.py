@@ -319,21 +319,38 @@ def add_showcase(conn, rng: random.Random, now, owners: dict) -> int:
     return len(UNCLEAR_REQUESTS) + len(SHOWCASE_REQUESTS)
 
 
+def seed_if_empty() -> bool:
+    """Add the demo data to a database that has no requests at all, that is a new one.
+    The site calls it on its first request when SEED_DEMO_DATA is on (on Vercel the database
+    is new after every restart, defect D-16). True when the data was added."""
+    db.init_db()
+    with closing(db.connect()) as conn:
+        if conn.execute("SELECT 1 FROM requests LIMIT 1").fetchone():
+            return False
+    seed()
+    return True
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Add or remove demo requests.")
     parser.add_argument("--reset", action="store_true", help="remove earlier demo requests first")
     parser.add_argument("--clear", action="store_true", help="only remove demo requests")
     args = parser.parse_args()
+    seed(reset=args.reset, clear=args.clear)
 
+
+def seed(reset: bool = False, clear: bool = False) -> None:
+    """What the command does: add the demo data; --reset removes the earlier demo data first,
+    --clear only removes it."""
     db.init_db()
     classifier.load()
     with closing(db.connect()) as conn:
         routing.load(conn)
-        if args.reset or args.clear:
+        if reset or clear:
             print(f"Removed {clear_demo(conn)} demo requests")
-        if args.clear:
+        if clear:
             return
-        if args.reset:
+        if reset:
             db.seed_staff(conn, restore=True)      # demo people as they were: passwords, departments
             db.seed_students(conn, restore=True)   # demo students as well
             conn.execute("DELETE FROM password_resets")   # links for a forgotten password from the rehearsal

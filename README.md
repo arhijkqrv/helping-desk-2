@@ -1,225 +1,136 @@
 # Helping Desk — AI Student Request Routing and Support System
 
-Сайт, который принимает обращения студентов и сам определяет **категорию, срочность,
-ответственный отдел и workflow**. Отдел отвечает студенту прямо в заявке, студент
-следит за статусом, отвечает и оценивает ответ. Частые вопросы закрывает FAQ: похожий
-ответ показывается ещё до отправки заявки. Плюс аналитика.
+**Helping Desk** is a support website for university students. A student writes a request in
+Kazakh, Russian or English, and an AI model works out the **category, the urgency and the
+department** that should answer it, and sets a **response deadline**. The department answers
+right in the request; the student follows its status, replies and rates the answer. Common
+questions are covered by the FAQ: a similar answer appears before the request is even sent.
 
-Студент входит в свой аккаунт и пишет тему, описание и, по желанию, дополнительные
-сведения — на английском, русском или казахском. Всё остальное делает обученная модель;
-сайт работает без интернета и без API-ключей. Сам сайт тоже на трёх языках: меню языка
-справа вверху.
+The site works without internet access and without paid APIs: the AI model is our own and runs
+right on the site's server. The interface is in three languages too.
 
-## Что нового
+A course project by a team of five: seven user stories, seven sprints (September–December 2026).
 
-### Приёмочные тесты и дефект D-15 (6 декабря 2026)
+**Live demo:** https://helping-desk-2.vercel.app — the data there is temporary and is reset
+whenever Vercel restarts the server ([details](docs/guide.md#сайт-на-vercel), in Russian).
 
-- **QA-сценарии файла user stories стали тестами.** Все сценарии Given/When/Then с листов
-  US1QATest–US7QATest записаны на Gherkin (язык Cucumber) в `tests/acceptance/*.feature`:
-  25 сценариев, по 3–5 на каждую из семи историй, плюс сценарии «C» из ограничений историй.
-  Их выполняет [tests/test_acceptance.py](tests/test_acceptance.py): каждый шаг — функция, которая
-  действует как студент или сотрудник через настоящий API. Новых пакетов не нужно. Как запустить
-  и как добавить сценарий — в разделе «Тесты» ниже.
-- **Дефект D-15: пожарная тревога не была срочной.** «Сработала пожарная тревога, в коридоре дым»
-  получало обычный приоритет. Теперь пожарная тревога и дым (английский, русский, казахский) дают
-  «Срочно» с причиной «угроза безопасности», а «My roommate smokes in the room» (сосед курит) —
-  нет, это тоже проверяет тест. Сначала тест, который падал,
-  потом исправление: `test_d15_...` в [tests/test_ai.py](tests/test_ai.py), запись — в
-  [docs/defect-log.md](docs/defect-log.md).
-- Всего 361 тест.
+<table>
+  <tr>
+    <td valign="top"><img src="docs/screenshots/request-form-faq.jpg" width="360" alt="Student request form with similar FAQ answers"><br><sub>A student writes a request; similar FAQ answers appear under the form</sub></td>
+    <td valign="top"><img src="docs/screenshots/staff-queue.jpg" width="360" alt="Department queue with the AI's decision"><br><sub>Department queue: category, urgency and deadline from the AI</sub></td>
+  </tr>
+  <tr>
+    <td valign="top"><img src="docs/screenshots/conversation.jpg" width="360" alt="A staff member's conversation with a student"><br><sub>Conversation with the student right in the request</sub></td>
+    <td valign="top"><img src="docs/screenshots/analytics.jpg" width="360" alt="Analytics page"><br><sub>Analytics: deadlines, response speed, student ratings</sub></td>
+  </tr>
+</table>
 
-### Проверка системы: показ Sprint 7 (30 ноября 2026)
+## Why it is needed
 
-- **Новая страница «Проверка системы»** — в меню слева, группа «Администрирование». Она есть только
-  у админа и только в демо-режиме; на опубликованном сайте её нет. Как показывать её на защите —
-  в разделе «Показ Sprint 7 на защите» ниже.
-- **«Путь обращения» по шагам (US7-1).** Четыре примера: на казахском, русском и английском и один,
-  в котором ИИ не уверен и текст сначала читает сотрудник. Кнопка «Следующий шаг» делает настоящий
-  шаг теми же функциями, что и страницы сайта: обращение, ИИ, отдел, вопрос, ответ с файлом,
-  решение, повторное открытие, оценка. Обращение одно, и ID у него один. Таблица сравнивает, что
-  сейчас видят студент и отдел. Шаг можно сделать и вручную на обычных страницах — страница его покажет.
-- **«Дефект и исправление» (US7-2, US7-3).** Автоматическая проверка проводит 6 обращений через
-  7 этапов (169 сравнений, меньше секунды). Можно выбрать один из пяти учебных дефектов: проверка
-  находит его и показывает запись о дефекте, а после исправления видно, что прошло то, что не
-  проходило, и больше ничего не сломалось. Всё идёт во временной базе в памяти компьютера:
-  обращения на сайте не меняются, письма не отправляются.
-- **Ссылка на одно обращение в очереди:** `/dashboard.html?q=ID` находит его среди всех и сразу
-  открывает переписку.
-- `python -m scripts.seed_demo --reset` и `--clear` убирают и эти примеры, и файлы демо-заявок.
-- 24 новых теста в [tests/test_system_check.py](tests/test_system_check.py), всего 326.
+A student does not always know where to take a problem: the dean's office, accounting, the
+dormitory or IT. A message can go to the wrong place, and the student does not know whether
+anyone has read it or when to expect an answer. It is hard for a department to see at once which
+requests are urgent, and for an administrator to see how many requests come in and where they
+get stuck.
 
-### Машинный перевод FAQ (29 ноября 2026)
+Helping Desk collects all requests in one place. The AI sends each request to the right
+department straight away, every request has a status and a response deadline, and simple
+questions are settled by FAQ answers without a staff member.
 
-- **Ответ FAQ пишется один раз.** В редакторе FAQ у ответа есть кнопка «Перевести», а в форме
-  нового ответа — галочка «Также перевести на другие языки». Сайт переводит вопрос и ответ на два
-  других языка. Переводы получают ту же галочку «Опубликован», что и исходный ответ: ответ
-  опубликован — переводы сразу видны студентам, скрыт — переводы тоже скрыты. У переводов в
-  редакторе пометка «машинный перевод».
-- **Переводит Tilmash** — модель ISSAI (Назарбаев Университет), дообученная на казахском, русском
-  и английском. Работает на этом компьютере, без интернета и без оплаты. Модель не входит в
-  архив (1,4 ГБ): как её поставить — в разделе «Машинный перевод ответов (Tilmash)» ниже.
-  Без модели сайт работает как раньше, просто без кнопки «Перевести».
-- 8 новых тестов в [tests/test_translate.py](tests/test_translate.py), всего 301.
+## How it works
 
-### После второго аудита (17 ноября 2026)
+```mermaid
+flowchart LR
+    A["Student writes<br>a request"] --> B{"Did a similar<br>FAQ answer help?"}
+    B -->|yes| Z["No request<br>needed"]
+    B -->|no| C["AI: language, category,<br>urgency"]
+    C -->|sure| D["Department and<br>response deadline"]
+    C -->|not sure| M["A staff member<br>reads it first"]
+    M --> D
+    D --> E["Conversation<br>with the department"]
+    E --> F["Answer rating<br>and analytics"]
+```
 
-- **Новый переключатель языка.** Вместо обычного списка в шапке стоит кнопка с глобусом и кодом
-  языка (KZ, RU, EN). Она открывает список: название языка на нём самом, ниже — на языке страницы,
-  у выбранного галочка, внизу «Выбор запоминается в этом браузере». Казахский первым. Список
-  работает с клавиатуры: стрелки, Home и End, Escape закрывает его и возвращает на кнопку.
-- **Срок ответа — только в рабочее время.** Время считается с 9:00 до 18:00 по будням
-  (`WORK_HOURS` в `.env`), поэтому срок больше не выпадает на ночь: обращение, отправленное в 01:08,
-  начинает отсчёт в 9:00 (дефект D-14). Срочное — 4 рабочих часа, высокий приоритет — 1 рабочий
-  день, средний — 3, низкий — 5. Рядом со сроком написано «Считается только рабочее время: 9:00–18:00».
-- **Поиск FAQ учитывает тему вопроса** (дефект D-13). ИИ, который распределяет обращения, определяет
-  тему текста, и ответы этой темы поднимаются выше. «Не могу войти в портал» теперь находит ответ
-  про пароль; из 37 проверочных вопросов верно 34 (раньше 30).
-- **Шапка на телефоне снова в одну строку** (дефект D-11): на 360 px у «☰ Меню» и «Сотрудникам»
-  видны только значки, слова слышит экранный диктор.
-- **Демо-данные к защите.** `python -m scripts.seed_demo --reset` оставляет ровно 4 просроченных
-  обращения (видно, что сроки контролируются), остальные открытые — в срок. Запускайте его в день
-  защиты или накануне: через неделю просроченных станет больше. Свои обращения скрипт не трогает.
-- **Мелочи.** Регистрация показывает ошибки почты и пароля сразу; на входе написано, что текст
-  обращения сохранён, а в форме — что он вернулся; в пустых «Мои обращения» есть ссылка «Отправьте
-  обращение»; число новых ответов пропадает прямо на странице ответа; у страницы обращения одно
-  название; на странице 404 одна ссылка на главную; подписи меню слева от 13 px; на широком экране
-  форма занимает всю колонку (дефект D-12).
+1. The **student** signs in with a university email and writes a subject and a description.
+   While they type, similar FAQ answers appear under the form; if one helps, no request is
+   needed.
+2. The **AI** detects the language, the category and the urgency. If the model is less than 60%
+   sure, a staff member reads the request first and chooses the department. Meaningless text
+   (for example, `ngkjekjjgdlknfgdkf`) goes back to the student before it is sent.
+3. **Routing.** Following the rules the admin sets, the request goes to a department and gets a
+   response deadline. Only working hours count: Urgent — 4 working hours, High — 1 working day,
+   Medium — 3, Low — 5.
+4. The **department** answers in the request with its own text or a ready-made answer, and can
+   attach a file or ask the student a question; the deadline then stops until the student
+   replies.
+5. The **student** sees the answer on the request page (and gets an email if mail is set up),
+   replies, rates the answer from 1 to 5 or reopens the request.
+6. **Analytics** shows the number of requests, deadlines, response speed, student ratings, the
+   AI's quality and how much the FAQ helps.
 
-### Меню слева и каждая ссылка один раз (17 ноября 2026)
+## Who uses what
 
-- **Меню слева.** У вошедшего студента и сотрудника разделы теперь в колонке у левого края: сначала
-  видны только значки, а когда на меню наводят мышь (или переходят в него клавишей Tab), оно
-  выдвигается с названиями. У админа редкие страницы собраны в группу «Администрирование». Внизу меню —
-  свой аккаунт (кружок с инициалами) и «Выйти». В верхней полосе остались название сайта и язык.
-- **На телефоне и планшете** меню спрятано, страница занимает всю ширину. Кнопка «☰ Меню» открывает
-  меню поверх страницы; закрывают его Escape или нажатие рядом.
-- **Каждая ссылка — один раз на экране** (дефект D-10 в [docs/defect-log.md](docs/defect-log.md)).
-  У гостя в верхней полосе только «Сотрудникам» и язык: «Войти» есть в карточке на главной, а FAQ —
-  ссылка «Открыть страницу FAQ» под частыми вопросами. Убраны ссылки внизу карточек и кнопки, которые
-  повторяли меню: «Мои обращения», «Частые вопросы», «Вход для сотрудников», «＋ Новое обращение»,
-  «Отправить ещё одно обращение». Тест `test_d10_a_page_does_not_repeat_the_menu` следит за этим.
+| Role | What they do on the site |
+|---|---|
+| **Student** | writes requests (a file can be attached), sees similar FAQ answers, gets an ID and a response deadline, follows the status in **My requests**, talks to the department, rates the answer |
+| **Department staff** | work through their department's queue: see the AI's decision and the deadline, take a request, answer, ask the student a question, leave internal notes, move a request to another department, keep the FAQ answers up to date, view analytics |
+| **Admin** | sees all departments, sets the routing rules, manages staff and student accounts, views analytics and exports it to CSV, checks the model's quality |
 
-### После этапа 3: редактор FAQ и главная (7 ноября 2026)
+## How accurate the AI is
 
-- **Редактор FAQ снова работает** у админа и у отделов (дефект D-09 в
-  [docs/defect-log.md](docs/defect-log.md)). С 4 ноября страница оставалась пустой: в двух её
-  скриптах было одно и то же имя, и браузер не запускал второй скрипт. Теперь тест проверяет все
-  страницы на такие совпадения.
-- **Главная для гостя короче.** Блоки «Когда придёт ответ» и «Кто отвечает» убраны: срок и отдел
-  сайт показывает у каждого обращения после разбора ИИ. У вошедшего студента рядом с формой
-  остались только его открытые обращения.
-- **«Как это работает» — на примере одного обращения:** текст студента → отдел и срок, которые
-  выбрала система → строка статуса, как на странице обращения. Отдел и срок в примере — настоящий
-  результат ИИ для этого текста на всех трёх языках (это проверяет тест), а название отдела и срок
-  берутся из настроек сайта.
-- **«Не считаются: суббота и воскресенье»** теперь стоит рядом со сроком обращения, и только когда
-  до ответа есть выходной.
-- **Аналитика админа:** в сводке по всем отделам теперь есть разбивка по статусам (New, In Progress,
-  Waiting for student, Resolved), как требует история 4; раньше она была видна только для одного
-  отдела. Она же есть в CSV. Сценарии истории 4 проверяют тесты `test_us4_1`…`test_us4_3`.
-- **Казахский текст сверен со словарём.** Все слова казахского интерфейса, писем, готовых ответов и примеров
-  FAQ проверены по орфографическому словарю [emle.kz](https://emle.kz/) (около 1100 запросов). Исправлено:
-  «құпиясөз» → «құпия сөз» (в словаре только раздельно), «адрес» → «мекенжай», «рахмет» → «рақмет».
+The model was tested on requests it had not seen during training. Picking a category at random
+would be right 17% of the time.
 
-### Этап 3 плана из аудита: новые возможности (7 ноября 2026)
+| What was tested | Result |
+|---|---|
+| Category: 335 real student questions from a survey | 70% correct |
+| Category: 108 requests written by hand for testing | 72% correct |
+| Urgent requests that were marked Urgent | 75% |
+| Language of the request | 100% |
+| FAQ: the right answer for test questions | 34 of 37 |
 
-- **Файлы в переписке (3.3).** Студент прикладывает скриншот или документ к новому обращению и в
-  переписке, отдел — к ответу или к внутренней заметке. PNG, JPG и PDF до 5 МБ, не больше 10 файлов
-  в обращении; что это за файл, сайт проверяет по его содержимому, а не по названию. Файлы лежат в
-  `data/attachments` под случайными именами, вне `public/`: по прямой ссылке без входа файл не
-  открывается, чужому студенту и другому отделу — тоже. Файл студента считается его ответом: если
-  отдел ждал ответа, срок снова идёт. По сроку хранения файлы удаляются вместе с личными данными.
-- **Подтверждение почты (3.2).** Новый аккаунт студента работает только после ссылки из письма
-  (она действует 48 часов). На уже занятую почту — тот же ответ «Проверьте почту», а владельцу
-  приходит письмо, что кто-то пытался зарегистрироваться (проблема #36 аудита). Пароль задаёт та
-  регистрация, чью ссылку открыли, поэтому чужой человек не может заранее занять адрес со своим
-  паролем. Старые и демо-аккаунты и вход через Google считаются подтверждёнными. В демо-режиме без
-  почты ссылка показывается прямо на странице.
-- **Рабочие дни в сроках (3.6).** Суббота, воскресенье и праздники из `.env` в срок не входят:
-  24 часа, данные в пятницу вечером, заканчиваются в понедельник вечером. Ожидание ответа студента
-  тоже считается по рабочим дням; сутки — по времени Казахстана (UTC+5). Студент видит срок датой, а если до
-  него есть выходные, — пометку «Не считаются: суббота и воскресенье»; в письмах время местное.
-- **Выгрузка аналитики в CSV (3.5).** Кнопка «Скачать CSV» на странице аналитики. Файл собирается из
-  тех же данных, что на экране, поэтому цифры совпадают, и открывается в Excel с кириллицей.
-  Комментариев студентов и адресов почты в нём нет.
-- **Исправить шаблон (3.4).** У шаблонов ответов кнопка «Изменить»: опечатку можно исправить без
-  удаления. Отдел меняет свои шаблоны, админ — все.
-- **«Показать» в полях пароля (3.7)** на всех страницах входа и смены пароля: на телефоне пароль
-  можно проверить перед входом.
-- **Типовые обращения (3.8).** Над формой кнопки «Справка», «Пересдача» и «Оплата»: они заполняют тему
-  и строки-подсказки в «Дополнительных сведениях», чтобы отдел сразу получил нужные данные. **Это
-  примеры:** строки нужно согласовать с отделами и поправить в `public/app.js` (`TYPICAL_FORMS`) и в
-  словарях `public/lang/ru.js` и `kk.js`.
-- **Осталось команде (3.1):** подключить почту (пароль приложения Gmail) и вход через Google (ключи
-  Google Cloud) в `.env` — код готов, шаги в разделах «Настройка» и «Вход через Google». Пока почты
-  нет, письма и подтверждение почты работают только в демо-режиме (ссылка на странице).
+The FAQ test questions were written together with the example answers, so the result on real
+questions will be lower. Where the model goes wrong and how everything was counted is in the
+[guide](docs/guide.md#ai-часть-данные-обучение-качество) (in Russian).
 
-### Этап 2 плана из аудита: качество (7 ноября 2026)
+## Team: who did what
 
-- **Главная для гостя** объясняет, что это за сервис: поиск по частым вопросам без входа,
-  «Как это работает» в три шага, сроки ответа, кто отвечает, популярные ответы и контакт.
-- **Рядом с формой** вошедший студент видит свои открытые обращения и сроки ответа (на экране
-  шире 1024 px — во второй колонке, на телефоне — под формой).
-- **Новые ответы отдела** видны сразу: «Мои обращения 1» в меню и метка «Новый ответ» у
-  обращения, пока студент его не откроет. Приоритет студенту больше не показывается, только срок.
-- **Очередь сотрудника:** вместо 7 плиток строка счётчиков, каждый открывает свой список (мои,
-  без ответственного, ответил студент, срочные, просроченные, ждут проверки). В карточке одно
-  главное действие и меню «Ещё ▾». На телефоне редкие фильтры спрятаны под «Фильтры ▾», и первое
-  обращение видно без прокрутки.
-- **Шапка админа:** «Сотрудники», «Студенты», «Маршрутизация» и «О системе» (бывшая «Модель ИИ»)
-  собраны в меню «Администрирование ▾», и на ноутбуке шапка в одну строку. У сотрудников отделов
-  «Модели ИИ» в меню больше нет; страница по-прежнему открывается по адресу `/model.html`.
-- **Читать легче:** шрифт 15 px (на телефоне 16), заголовки 28 / 20 / 16, нигде нет текста мельче
-  13 px. Статус «Новая» синий, а «Удалить» и «Отключить» красные. Страницы админа с двумя колонками
-  на планшете идут в одну, а в «Моих обращениях» у метки статуса своя колонка.
-- **С клавиатуры:** первое нажатие Tab показывает «Перейти к содержимому», заголовки на всех
-  страницах идут по порядку, без пропусков уровней.
-- **FAQ:** ответы на языке сайта, без второго переключателя языка; метка «пример» осталась только
-  у сотрудников, студент видит одну пометку над списком.
-- **Страницы легче:** ответы сервера сжимаются, и страница грузит только словарь своего языка.
-  Русская страница при передаче весит 41–48 КБ вместо 209–237 КБ, английская 18–26 КБ.
-- **Безопасность:** описание API (`/api/docs`) открывается только в демо-режиме; на сайте с
-  `https://` браузеру запрещено возвращаться на `http` (заголовок HSTS).
-- **Мелочи:** значок сайта во вкладке, `robots.txt` и описание страниц для поисковиков, название
-  везде пишется «Helping Desk».
+Five people worked on the project. Each user story had its own owner, as recorded in the team's
+user stories file. The table lists what went into each story.
 
-### История 7 (тогда — история 5): проверка всей системы (4 ноября 2026)
+| Sprint | User story | Owner | What was done |
+|:---:|---|---|---|
+| 1 | Submit Student Request | **Amir Khanbibi** | student sign-up and sign-in with a university email and email confirmation; the request form: subject, description, additional details, buttons for common requests; checks of required fields that highlight the empty one; a unique ID and a confirmation; the **My requests** list |
+| 2 | AI Classify and Prioritize Request | **Usmanov Kairat** | language detection; the category model (TF-IDF and logistic regression); urgency: a second model plus rules (safety threats, a fire alarm, hard deadlines); a confidence threshold; training on real student questions from a survey with personal data removed; a fair test on data the model never saw; an "are these real words?" check |
+| 3 | Route Request to Responsible Unit | **Rakymzhanov Niyazvbek** | "category → department" rules that the admin changes on the Routing page; a manual review department when there is no rule or the model is unsure; workflows: standard, urgent, manual review, unclear text; an email to the department about a new request; the response deadline in working hours; staff take a request, pass it to a colleague or move it to another department; escalation of overdue requests |
+| 4 | Track Request Status and Analyze Requests | **Iskak Tomiris** | the statuses New → In Progress → Waiting for student → Resolved and the history of changes; the request page for the student; a student sees only their own requests; the department queue with counters, filters and search; analytics by day, category, department and status: response speed, the share answered on time, ratings, the AI's quality; CSV export |
+| 5 | Self-Service FAQ and Answer Suggestions | **Kursakpaev Arkhat** | the FAQ page by department with search; up to three similar answers under the form while the student types; if an answer helps, no request is created and analytics counts it; the FAQ editor (a department keeps its own answers, the admin all of them); an answer from a conversation can be saved as an FAQ answer; the search also uses the topic the AI detects; machine translation of answers into the other two languages (Tilmash) |
+| 6 | Two-Way Communication and Student Feedback | **Amir Khanbibi** | department replies in the request and ready-made answers (templates); internal notes the student does not see; the Waiting for student status: the deadline stops until the student replies; PNG, JPG and PDF files up to 5 MB; the **New answer** label and emails to the student; a rating from 1 to 5 and reopening within 7 days; a reminder and automatic closing if the student goes quiet |
+| 7 | System Integration & Quality Validation | **Amir Khanbibi** | end-to-end tests of a request's path from the form to analytics; the defect log D-01–D-16: every defect has a test that failed before the fix; the **System check** page for the defense; the QA scenarios from the user stories file as Gherkin acceptance tests (25 scenarios); 363 automated tests in total |
 
-- **Проверка всей системы.** Сквозной тест [tests/test_end_to_end.py](tests/test_end_to_end.py)
-  проводит обращение от формы студента через ИИ и маршрутизацию до ответа отдела, страницы
-  студента и аналитики: пять обращений на трёх языках в пять отделов и одно, которое проверяет
-  человек. ID и данные обращения на всех шагах совпадают.
-- **Журнал дефектов** [docs/defect-log.md](docs/defect-log.md): восемь дефектов из аудита
-  записаны, исправлены и проверены заново. Для каждого есть тест, который падал до исправления.
-- **Очередь по страницам.** Сервер сам фильтрует, сортирует и считает очередь и отдаёт по
-  25 обращений ([app/desk_queue.py](app/desk_queue.py)). Обновление очереди админа весит около
-  32 КБ вместо 289 КБ, а старые открытые обращения больше не пропадают после тысячи.
-- **Текст не теряется.** Если вход закончился, пока студент писал обращение, после нового
-  входа текст снова в форме.
-- **Меню на телефоне** сворачивается под кнопку «☰ Меню», и форма видна на первом экране.
-- **Страница обращения** по ссылке «Следить за обращением» сразу показывает само обращение,
-  без поиска по ID сверху.
-- **Фокус и контраст.** Рамку фокуса клавиатуры видно и на шапке, рамки полей и текст кнопок
-  меню контрастнее, на телефоне поля 16 px (iPhone больше не увеличивает страницу).
-- **Демо-режим.** Без строки `DEMO_MODE` в `.env` он включается только на своём компьютере
-  (`localhost`), поэтому опубликованный сайт не покажет демо-пароли.
+**Shared by all stories:** the interface in three languages, with the Kazakh text checked against
+the emle.kz dictionary; personal staff accounts and the admin role; password reset and Google
+sign-in; security and the removal of personal data after a set time; two interface audits and the
+fixes after them (phone screens, keyboard use, contrast); interface mockups in Figma and the
+project documentation.
 
-## Быстрый старт (VS Code)
+## How to run it
 
-Нужен Python 3.11 или новее, 64-битный: https://www.python.org/downloads/
-(на Windows при установке поставьте галочку **Add python.exe to PATH**).
-Проект собран и проверен на Python 3.14 в macOS.
+You need 64-bit Python 3.11–3.14: https://www.python.org/downloads/ (on Windows, tick
+**Add python.exe to PATH** during installation). The project was built and tested with
+Python 3.14 on macOS.
 
-1. Откройте папку `helping-desk` в VS Code: **File → Open Folder**. Открывать нужно именно
-   её — ту, где лежат `run.py` и `requirements.txt`.
-2. Откройте терминал: **Terminal → New Terminal**.
-3. Выполните команды по одной.
+1. Open the project folder in VS Code: **File → Open Folder**. Open the folder that contains
+   `run.py` and `requirements.txt`.
+2. Open a terminal: **Terminal → New Terminal**.
+3. Run the commands one at a time.
 
 **Windows**
 
 ```bash
 python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python -m scripts.seed_demo --reset
 .venv\Scripts\python run.py
 ```
 
@@ -228,906 +139,70 @@ python -m venv .venv
 ```bash
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m scripts.seed_demo --reset
 .venv/bin/python run.py
 ```
 
-4. Откройте в браузере http://localhost:3000. Остановить сервер — `Ctrl+C` в терминале.
+4. Open http://localhost:3000 in a browser. To stop the server, press `Ctrl+C` in the terminal.
 
-Первые две команды нужны один раз (установка занимает несколько минут). Потом сайт
-запускается одной последней командой. Самый первый запуск может идти до минуты: дождитесь
-в терминале строки `Uvicorn running on http://127.0.0.1:3000`.
+The first three commands are needed only once: the installation (a few minutes) and the demo
+data — requests and example FAQ answers. After that, the last command alone starts the site.
+The very first start can take up to a minute: wait for the line
+`Uvicorn running on http://127.0.0.1:3000` in the terminal.
 
-Если что-то не получилось:
+While demo mode is on (on your own computer it is on by itself), the sign-in pages show demo
+accounts: click a person and the form fills in.
 
-- **«python не найден» (Windows)** — напишите `py` вместо `python`, либо переустановите
-  Python с галочкой «Add python.exe to PATH» и перезапустите VS Code.
-- **Порт 3000 занят** — создайте рядом с `run.py` файл `.env` со строкой `PORT=3001`
-  и открывайте http://localhost:3001.
-- **Ошибка при установке scikit-learn** («No matching distribution found») — установлен
-  32-битный Python или версия старше 3.11. Поставьте 64-битный Python 3.11–3.14.
+- **students** (the **Sign in** button on the home page): three demo students, one per language;
+  each already has several requests in **My requests**;
+- **staff** (the **For staff** button at the top): two people in each department and one admin.
+  The admin sees all departments and the notification log, and manages accounts.
 
-База данных — файл `data/helpdesk.sqlite3`. Если его нет, сайт создаст пустую базу сам;
-демо-заявки и примеры FAQ добавляет команда `.venv/bin/python -m scripts.seed_demo`.
+If something goes wrong:
 
-В остальных командах этого файла написано `.venv/bin/python`; на Windows пишите
-`.venv\Scripts\python`.
+- **`python` is not found (Windows)**: type `py` instead of `python`, or reinstall Python with
+  **Add python.exe to PATH** ticked and restart VS Code.
+- **Port 3000 is taken**: create a file named `.env` next to `run.py` with the line `PORT=3001`
+  and open http://localhost:3001.
+- **scikit-learn does not install** (for example, "No matching distribution found"): the Python
+  is 32-bit or not version 3.11–3.14. Install 64-bit Python 3.11–3.14.
 
-Пока включён `DEMO_MODE`, на страницах входа показаны демо-аккаунты — нажмите на
-человека, и форма заполнится:
+The repository does not include the database and the files from conversations (`data/`: they
+hold personal data) or the translation model (`models/`, 1.4 GB). The site creates the database
+by itself on the first start. Without the translation model everything works except the
+**Translate** button; how to install it is in the
+[guide](docs/guide.md#машинный-перевод-ответов-tilmash). Mail, Google sign-in and the other
+`.env` settings are in the guide too, in the section
+[«Настройка» (configuration)](docs/guide.md#настройка).
 
-- **студенты** (кнопка **Sign in** / «Войти» / «Кіру» на главной): три демо-студента, по одному
-  на язык; у каждого уже есть несколько обращений в «My requests»;
-- **сотрудники** (кнопка **For staff** / «Сотрудникам» / «Қызметкерлерге» вверху): по два человека в каждом
-  отделе и один админ. Админ видит все отделы, журнал уведомлений и управляет аккаунтами.
+## Technologies
 
-## Что есть на сайте
-
-| Страница | Кто пользуется | Что делает |
-|---|---|---|
-| `/` | гость, студент | гостю: что это за сервис, поиск по FAQ без входа, как это работает (на примере одного обращения), частые вопросы. Студенту: форма обращения (типовые обращения, тема, описание, доп. сведения, файлы) с похожими ответами FAQ под ней и его открытые обращения рядом; бессмысленный текст возвращается с просьбой описать проблему |
-| `/student-login.html` | студент | вход и регистрация студента (с согласием на обработку данных и подтверждением почты); вход через Google, если он настроен |
-| `/confirm-email.html` | студент | ссылка из письма: почта подтверждена, аккаунт заработал |
-| `/forgot-password.html` | студент, сотрудник | «Забыли пароль?»: одноразовая ссылка на почту |
-| `/reset-password.html` | студент, сотрудник | новый пароль по ссылке из письма |
-| `/student-account.html` | студент | свой аккаунт: имя, почта, смена пароля |
-| `/my-requests.html` | студент | «Мои обращения»: ID, тема, статус, метка «Новый ответ»; фильтр (все / открытые / ждут моего ответа / решённые) и порядок (новые или старые сверху) |
-| `/faq.html` | студент | частые вопросы по отделам на языке сайта, поиск по похожим словам, «помогло / не помогло» |
-| `/submitted.html` | студент | ID обращения, тема, куда направлено, срок ответа |
-| `/track.html` | студент | своё обращение: статус, переписка с отделом (и файлы), оценка ответа, «проблема не решена» |
-| `/privacy.html` | студент | какие данные собираются, зачем и на какой срок |
-| `/department-login.html` | сотрудник | вход по личному аккаунту (email и пароль) |
-| `/dashboard.html` | сотрудник | очередь по 25 обращений на странице: счётчики-списки (открытые, мои, без ответственного, ответил студент, срочные, просроченные, ждут проверки, решённые), фильтр по статусу с числом заявок, порядок (самые срочные / новые / старые / ближайший срок), поиск; в карточке главное действие, переписка и «Ещё ▾» (ответственный, перенос, приоритет, история) |
-| `/account.html` | сотрудник | свой профиль и смена пароля |
-| `/staff.html` | админ | аккаунты сотрудников: создать, перевести в другой отдел, отключить, сбросить пароль |
-| `/students.html` | админ | аккаунты студентов: поиск, временный пароль, отключить и включить, пометка «почта не подтверждена» |
-| `/routing.html` | админ | правила маршрутизации: какой отдел получает какую категорию, названия отделов, отдел ручной проверки, порог уверенности, проверка текста заявки |
-| `/templates.html` | сотрудник | готовые ответы (шаблоны) отдела и общие: добавить, исправить, удалить |
-| `/faq-admin.html` | сотрудник | редактор FAQ: отдел ведёт ответы своей категории, Admin — все |
-| `/analytics.html` | сотрудник | заявки по дням и категориям, скорость ответа, оценки студентов, качество AI, польза FAQ; «Скачать CSV» |
-| `/model.html` | админ | «О системе»: «попробовать модель», отчёт о её качестве, список автоматических действий (в меню слева, группа «Администрирование») |
-| `/system-check.html` | админ, только в демо-режиме | «Проверка системы» для защиты: путь одного обращения по шагам и проверка, которая находит учебный дефект и подтверждает исправление |
-
-Документация API (только в демо-режиме, нужен интернет): http://localhost:3000/api/docs
-
-## Языки сайта: English, Русский, Қазақша
-
-Все страницы — и студента, и сотрудника — работают на английском, русском и казахском.
-Язык выбирается в меню справа вверху и запоминается в этом браузере. При первом входе
-сайт берёт язык браузера. Ссылка с `?lang=kk` (или `ru`, `en`) открывает страницу сразу
-на нужном языке.
-
-- **Тексты страниц** лежат в [public/lang/ru.js](public/lang/ru.js) и [public/lang/kk.js](public/lang/kk.js).
-  Ключ — английский текст ровно как в коде, значение — перевод. В скриптах страниц текст
-  пишется через `t("Send Request")`, текст с числом — через `tn("{n} request", "{n} requests", n)`:
-  в русском у него три формы (1 обращение, 2 обращения, 5 обращений), в казахском одна.
-- **Один словарь на страницу.** Выбранный язык хранится ещё и в cookie `lang`, и сервер отдаёт
-  страницу только со словарём этого языка (английской не нужен ни один) и сразу с верным
-  `<html lang>` ([app/main.py](app/main.py), класс `Pages`). Пока cookie нет (самый первый заход),
-  страница грузит оба словаря, как раньше.
-- **Тексты сервера** — ошибки, строки истории, автоматический вопрос студенту, письма
-  студенту, описание workflow на странице «О системе» — в [app/i18n.py](app/i18n.py). Страница
-  сообщает серверу свой язык заголовком `X-Language`.
-- **Названия** статусов, приоритетов, категорий и отделов переводятся по таблицам. Если админ
-  переименовал отдел на странице Routing, новое название показывается как написано, на всех языках.
-- **Письма студенту** пишутся на языке той страницы, с которой отправлено обращение. Письма
-  отделам остаются на английском.
-- **Сами обращения**, ответы сотрудников и ответы FAQ не переводятся: они на том языке, на
-  котором их написали. Готовые ответы (шаблоны) есть на трёх языках; сначала предлагаются
-  ответы на языке обращения.
-
-**Как поправить или добавить перевод.** Найдите английский текст в `public/lang/ru.js` или
-`public/lang/kk.js` (тексты сервера — в `app/i18n.py`) и измените перевод. Подстановки в фигурных
-скобках (`{name}`, `{n}`) оставьте как есть. Если поменяли английский текст в коде, поменяйте и
-ключ в обоих файлах, иначе этот текст останется английским. Это проверяет тест
-[tests/test_i18n.py](tests/test_i18n.py): он находит тексты страниц и сервера без перевода,
-переводы, которые больше нигде не используются, и потерянные подстановки.
-
-**Казахский перевод должен проверить носитель языка** — он сделан без такой проверки.
-Русские и казахские названия отделов тоже стоит сверить с официальными названиями вуза.
-
-## Как обрабатывается обращение
-
-```
-текст → проверка «это настоящие слова?» → язык → категория + уверенность → приоритет → отдел → workflow + срок ответа
-```
-
-0. **Проверка текста** — описание, не похожее на настоящие слова (`ngkjekjjgdlknfgdkf`),
-   возвращается студенту ещё до отправки (см. «Непонятный текст» ниже).
-1. **Язык** — отдельная модель (en / ru / kk).
-2. **Категория** — модель «TF-IDF по символам и словам + логистическая регрессия».
-   Символьные n-граммы нужны из-за окончаний в русском и казахском и из-за опечаток.
-3. **Приоритет** — вторая модель плюс правила ([app/ai/priority_rules.py](app/ai/priority_rules.py)).
-   Правила ловят угрозы безопасности и жёсткие дедлайны и могут только **повысить** приоритет.
-4. **Отдел** — по правилам маршрутизации (страница Routing, см. ниже). Если модель уверена
-   меньше порога (60%, выбран при обучении; админ может его изменить), заявка идёт в отдел
-   ручной проверки (по умолчанию Student Support), а не «наугад».
-5. **Workflow и срок** — см. таблицы ниже ([app/workflow.py](app/workflow.py)).
-
-Весь путь — одна функция `triage()` в [app/ai/pipeline.py](app/ai/pipeline.py).
-
-| Workflow | Когда | Что происходит автоматически |
-|---|---|---|
-| Standard | обычная заявка | письмо отделу, подтверждение студенту, эскалация при просрочке |
-| Urgent escalation | приоритет Urgent | то же + пометка [URGENT] и письмо админу сразу |
-| Manual review | модель не уверена | заявка у Student Support, показан лучший вариант модели, исправление сохраняется |
-| Unclear text | описание не похоже на настоящие слова, но студент отправил его | отделы не получают заявку; студенту уходит вопрос; после понятного ответа AI направляет её как новую |
-
-| Приоритет | Срок ответа |
+| Part | Built with |
 |---|---|
-| Urgent | 4 рабочих часа |
-| High | 1 рабочий день |
-| Medium | 3 рабочих дня |
-| Low | 5 рабочих дней |
-
-Рабочее время — 9:00–18:00 с понедельника по пятницу (`WORK_HOURS`, `WORKING_DAYS`, `HOLIDAYS`
-в `.env`): ночью, в выходные и праздники срок не идёт. Отделы и workflow меняются в
-[app/config.py](app/config.py).
-
-### Правила маршрутизации (страница Routing)
-
-Это user story 3: «правила маршрутизации настраивает администратор»
-([app/routing.py](app/routing.py), страница `/routing.html`, только для админа).
-
-- Таблица «категория → отдел»: несколько категорий могут идти в один отдел.
-- Названия отделов, как их видят студенты и сотрудники (например, «IT Support»).
-- Отдел ручной проверки и порог уверенности (от 30% до 95%; по умолчанию — значение из обучения).
-- «Try a request»: куда ушёл бы текст при сохранённых правилах.
-- Изменение действует на новые заявки сразу; старые остаются там, где были. На странице
-  видно, кто и когда менял правила последним.
-- Заявка не теряется: если для категории нет правила, она идёт в отдел ручной проверки.
-
-### Непонятный текст
-
-Иногда студент пишет бессмыслицу: `ngkjekjjgdlknfgdkf`, `фывапролдж`, `test test test`.
-AI всё равно назвал бы категорию, причём одно настоящее слово внутри (`dfgdfg portal dfgdfg`)
-даёт ему 100% уверенности. Поэтому описание проверяется до отправки
-([app/ai/quality.py](app/ai/quality.py)).
-
-**Как работает проверка.** Скрипт [ml/letter_pairs.py](ml/letter_pairs.py) считает, как часто одна
-буква идёт за другой в настоящих словах обучающих данных (английский, русский, казахский).
-В обычных словах пары букв привычные («ст», «на», «th»), а при наборе наугад появляются пары,
-которых в словах почти не бывает («jj», «kf», «щз»). Оценка текста — средняя «привычность» его
-пар букв; ниже порога текст считается непонятным. Короткие слова заглавными (GPA, ЕНТ, FX)
-не учитываются: это сокращения.
-
-**Честная проверка (как у модели).** Порог выбран на DEV-части: ни один настоящий вопрос оттуда
-не отклоняется. На TEST-части (455 настоящих вопросов, которые порог «не видел») отклонено 0,
-из 512 придуманных бессмысленных текстов поймано 511 (пропущен `lorem ipsum dolor sit amet`).
-Цифры пересчитываются командой `python -m ml.letter_pairs` (и при каждом `python -m ml.train`)
-и видны на странице «О системе».
-
-**Что видит студент.** Поле описания подсвечивается: «We could not understand the description...».
-Можно переписать текст или нажать **Send anyway**: проверка никогда не решает одна.
-
-**Путь непонятной заявки** (если студент нажал Send anyway):
-1. Отделы её не получают и писем не получают. Заявка стоит у отдела ручной проверки со
-   статусом Waiting for student и пометкой **Unclear text**; приоритета и срока нет.
-2. Студенту сразу приходит вопрос: опишите проблему словами (на странице заявки и письмом).
-3. Понятный ответ AI читает вместе с темой и направляет заявку как новую: нужный отдел,
-   приоритет, срок от момента ответа, письмо отделу. Исходный текст сохраняется как был.
-4. Если и ответ непонятен — заявку смотрит человек из отдела ручной проверки.
-5. Без ответа через 48 часов — напоминание, через 120 часов заявка закрывается сама.
-6. Пока текст не понят, заявка не попадает в статистику (на странице Analytics она
-   посчитана отдельной плиткой «Unclear text») и никогда не попадает в обучающие данные.
-
-## Переписка и статусы
-
-Заявка проходит статусы **New → In Progress → Resolved**; между ними возможен
-**Waiting for student** — отдел задал вопрос и ждёт ответа.
-
-- Сотрудник отвечает в карточке заявки: свой текст или готовый ответ из шаблонов
-  (подставляются имя студента, код и отдел). Можно оставить внутреннюю заметку —
-  студент её не видит.
-- Студент читает ответы на странице отслеживания и отвечает там же.
-- **Файлы** ([app/attachments.py](app/attachments.py)): обе стороны прикладывают PNG, JPG или PDF до
-  5 МБ («Прикрепить файл» под сообщением, у студента ещё и в форме нового обращения). Файл — это
-  отдельное сообщение переписки «📎 имя», поэтому работает как ответ: студент ответил файлом —
-  ожидание закончилось и отделу пришло письмо; сотрудник прислал файл — у студента «Новый ответ».
-  Текст и файлы одного ответа дают одно письмо. Картинка видна миниатюрой, PDF — значком; оба
-  открываются в новой вкладке. Отдаёт файл только сервер после обычных проверок: студенту — его
-  обращения (со входом), сотруднику — обращения его отдела, файл внутренней заметки — только
-  сотрудникам. Лимиты меняются в `.env`: `ATTACHMENT_MAX_MB`, `ATTACHMENTS_PER_REQUEST`.
-- После решения студент ставит оценку от 1 до 5 и может нажать «The problem is not
-  solved» — заявка вернётся в работу.
-
-**Фильтры и порядок в очереди.** Меню «Status»: открытые, New, In progress, Waiting for
-student, Unclear text, Resolved, все — у каждого пункта число заявок. Меню порядка:
-самые срочные сверху (обычный порядок работы), новые сверху, старые сверху, ближайший срок
-сверху. Выбранный порядок запоминается в этом браузере. У студента на странице My requests
-свой фильтр (все / открытые / ждут моего ответа / решённые) и порядок (новые или старые сверху).
-
-## Аккаунты студентов и «Мои обращения»
-
-Это user story 1 из файла команды и правило истории 4 «студент видит только свои
-обращения» ([app/students.py](app/students.py)).
-
-- Студент регистрируется сам: имя, университетская почта, пароль (не короче 8 символов)
-  и согласие на обработку данных. Пароль хранится только в виде хэша. Принимаются только
-  адреса **@sdu.edu.kz** и его поддоменов (например, @stu.sdu.edu.kz). Другой домен задаётся
-  в `.env` строкой `ALLOWED_EMAIL_DOMAINS=...`; пустое значение пускает любой адрес.
-- **Почта подтверждается** ([app/confirmations.py](app/confirmations.py)): после регистрации
-  приходит письмо со ссылкой (действует `CONFIRMATION_HOURS`, по умолчанию 48 часов), и аккаунт
-  работает только после неё. Ответ на «Создать аккаунт» всегда «Проверьте почту», даже если адрес
-  занят, — так нельзя перебором узнать, у кого есть аккаунт. Если аккаунт уже подтверждён,
-  владельцу приходит письмо «Кто-то пытался создать аккаунт с вашим адресом». Каждая регистрация
-  хранит своё имя и пароль вместе со своей ссылкой, и аккаунт получает пароль той регистрации, чью
-  ссылку открыли. При попытке войти до подтверждения сайт предлагает отправить ссылку ещё раз.
-  Проверка включена, когда настроена почта, и в демо-режиме (там ссылка показывается на странице).
-  На сайте без почты и без демо-режима её нет: письмо всё равно не дошло бы.
-- Свой пароль студент меняет на странице **«Мой аккаунт»** (имя студента внизу меню слева).
-  Забытый пароль — по ссылке «Забыли пароль?» (раздел ниже).
-- Отправить обращение может только вошедший студент. Форма: **тема**, **описание** и
-  необязательные **дополнительные сведения** (группа, комната, номер договора...). Если поле
-  пустое, сайт подсвечивает именно его; сервер тоже возвращает имя поля
-  (`{"error": "Please fill in: Subject.", "field": "subject"}`), так что пустое обращение
-  не сохраняется, даже если обойти страницу.
-- После отправки студент получает уникальный **ID** (`HD-XXXXX-XXXXX`) и подтверждение;
-  обращение сразу появляется в **My requests** с темой и статусом.
-- Открыть обращение, написать в нём, оценить или открыть заново может только его автор.
-  Другой студент получает ответ «не найдено», а без входа сайт просит войти. Обращения,
-  отправленные до появления аккаунтов, по-прежнему открываются по своему коду.
-- AI читает тему вместе с описанием. Пример: расплывчатый текст «ничего не получается»
-  уходит на ручную проверку, а с темой «Оплата за обучение» — сразу в Finance.
-- Студент и сотрудник могут быть одновременно вошедшими в одном браузере: это две
-  разные записи в cookie, выход из одной не трогает другую.
-
-## Забытый пароль и аккаунты студентов у админа
-
-**«Забыли пароль?»** есть на обеих страницах входа ([app/passwords.py](app/passwords.py)):
-
-1. Человек вводит почту своего аккаунта и получает письмо с одноразовой ссылкой.
-2. Ссылка действует 30 минут и срабатывает один раз. Новая ссылка отменяет старую, а любая
-   смена пароля — все отправленные ссылки.
-3. По ссылке человек придумывает новый пароль. Все браузеры, где был выполнен вход, выходят
-   из аккаунта; временный пароль сотрудника тоже заменяется.
-
-Как это защищено:
-
-- Ответ сайта одинаковый, есть аккаунт с этой почтой или нет: так нельзя узнать, у кого он есть.
-- В базе хранится только хэш секрета из ссылки, а в журнале писем — текст письма без ссылки.
-- Секрет стоит в адресе после `#`: браузер не отправляет эту часть серверу, а страница сразу
-  убирает её из адресной строки.
-- С одного адреса — не больше 5 запросов ссылки за 10 минут; подбор ссылок считается так же,
-  как подбор паролей.
-
-**Без настроенной почты (демо).** Пока включён `DEMO_MODE`, а почта не настроена, ссылка
-показывается прямо на странице: так весь путь можно показать на защите без интернета.
-На настоящем сайте так нельзя — любой, кто знает чужую почту, сменил бы пароль. Поэтому для
-реальной работы нужны `DEMO_MODE=false` и настроенная почта.
-
-**Письма через Gmail.**
-
-1. Заведите отдельный Gmail для проекта (не личный).
-2. Включите в нём двухэтапную проверку: Google Account → Security → 2-Step Verification.
-3. Создайте пароль приложения: Google Account → Security → App passwords.
-4. Впишите в `.env` строки `SMTP_USER=адрес@gmail.com`, `SMTP_PASS=пароль приложения` и
-   `FROM_EMAIL=адрес@gmail.com`, затем перезапустите сайт.
-
-Письма могут попадать в «Спам», а у Gmail есть дневной лимит писем (для демо его хватает
-с запасом). Пароль приложения никому не пересылайте; файл `.env` в архив не попадает.
-
-**Страница Students (только админ):** список студентов с поиском, числом обращений и
-последним входом. Админ может:
-
-- выдать временный пароль. Он показывается один раз; при следующем входе студент обязан
-  придумать свой, а до этого сайт открывает ему только «Мой аккаунт»;
-- отключить аккаунт: студент сразу выходит и больше не может войти, его обращения остаются;
-- включить аккаунт снова.
-
-## Вход через Google
-
-Кнопка **«Войти через Google»** появляется на страницах входа, только когда в `.env` заданы
-`GOOGLE_CLIENT_ID` и `GOOGLE_CLIENT_SECRET` ([app/google_auth.py](app/google_auth.py)).
-Пускаются только аккаунты Google университета: и почта, и организация Google Workspace
-должны быть из `ALLOWED_EMAIL_DOMAINS` (@sdu.edu.kz).
-
-- Студент с аккаунтом сразу входит. Новый студент один раз проверяет имя и даёт согласие
-  на обработку данных — так же, как при обычной регистрации.
-- Сотрудник входит, только если админ уже создал аккаунт с этой почтой.
-- Пароль на сайте при этом не нужен; захочет — задаст его через «Забыли пароль?».
-- Обычный вход по паролю остаётся: без интернета Google не работает.
-
-**Как получить ключи** (один раз, кто-то из команды своим Google-аккаунтом):
-
-1. Откройте https://console.cloud.google.com/ и создайте проект, например «Helping Desk».
-2. Экран согласия: **APIs & Services → OAuth consent screen** (в новом интерфейсе —
-   **Google Auth Platform**). Тип **External**, название приложения, ваша почта. Статус
-   оставьте **Testing**, а в списке **Test users** (раздел Audience) укажите почты
-   @sdu.edu.kz, которыми будете входить, — до 100 адресов.
-3. Клиент: **Credentials → Create credentials → OAuth client ID** (в новом интерфейсе —
-   **Clients → Create client**), тип **Web application**. В **Authorized redirect URIs**
-   добавьте ровно `http://localhost:3000/api/auth/google/callback` (для другого порта или
-   адреса — тот, что в `BASE_URL`).
-4. Скопируйте **Client ID** и **Client secret** в `.env` (`GOOGLE_CLIENT_ID=...`,
-   `GOOGLE_CLIENT_SECRET=...`) и перезапустите сайт.
-
-Секрет никому не пересылайте и не вставляйте в чаты. В режиме Testing войти могут только
-адреса из списка шага 2; пускать всех студентов вуза без списка можно, только если проект
-создаст IT-отдел университета в своём Google Workspace (тип Internal).
-
-## Аккаунты сотрудников, роли и ответственный за заявку
-
-Сотрудники входят только по личному аккаунту; общего пароля отдела больше нет.
-
-| Роль | Что может |
-|---|---|
-| Сотрудник отдела | видит и ведёт заявки своего отдела, его шаблоны, FAQ и аналитику |
-| Админ | видит все отделы, журнал писем и управляет аккаунтами на странице **Staff** |
-
-**Как появляется аккаунт.** Админ вводит имя, email и отдел. Сайт создаёт временный пароль
-и показывает его один раз; в базе хранится только хэш (PBKDF2-SHA256). При первом входе
-человек обязан придумать свой пароль — до этого сервер не отдаёт ему ничего, кроме
-страницы смены пароля. Забыл пароль — ссылка «Забыли пароль?» на странице входа или новый
-временный пароль от админа.
-
-**Что защищает вход** ([app/accounts.py](app/accounts.py), [app/security.py](app/security.py)):
-
-- На каждый запрос аккаунт заново читается из базы, поэтому отключение, перевод в другой
-  отдел и новая роль действуют сразу, а не «после следующего входа».
-- Смена или сброс пароля меняет ключ сессии: все остальные браузеры этого аккаунта
-  разлогиниваются.
-- После 10 неверных паролей за 5 минут с одного адреса вход с него временно закрыт.
-  Правильные входы не считаются, поэтому частая смена аккаунтов в демо ничего не блокирует.
-- Ответ на неверный пароль и на несуществующий email одинаковый.
-- Аккаунты не удаляются, а отключаются — история заявок остаётся целой.
-
-**Ответственный за заявку** ([app/services.py](app/services.py), раздел ownership):
-
-- Кто первым ответил студенту или нажал «Start working» / «Take it», тот и становится
-  ответственным. Коллега видит это на карточке и не делает ту же работу второй раз.
-- Заявку можно передать коллеге из своего отдела (ему придёт письмо) или освободить.
-- Перенос заявки в другой отдел и отключение аккаунта освобождают заявку, чтобы она не
-  «зависла» на человеке, который уже не может ответить.
-- Письма об ответе студента и о просрочке уходят и на общий адрес отдела, и ответственному.
-- Студент видит только название отдела — имена сотрудников ему не показываются.
-- В аналитике есть таблица **Work by person**: сколько заявок у человека открыто и решено,
-  среднее время, доля в срок, оценки студентов.
-
-## FAQ: ответ без заявки
-
-Одни и те же ответы работают в трёх местах:
-
-1. **Страница FAQ** (`/faq.html`) — ответы по отделам, язык переключается.
-2. **Подсказки под формой заявки.** Пока студент печатает, сайт показывает до трёх
-   похожих ответов. Если студент нажал «Yes, I do not need to send a request», заявка
-   не создаётся, а в аналитике растёт счётчик «Solved by the FAQ».
-3. **Готовые ответы сотрудника.** В переписке ответы FAQ на языке заявки есть в списке
-   «Insert a ready answer». И наоборот: под отправленным ответом есть кнопка
-   **Save as FAQ** — редактор откроется с вопросом и ответом, запись скрыта от
-   студентов, пока сотрудник не уберёт личные данные и не опубликует её.
-
-**Как ищутся похожие ответы** ([app/faq.py](app/faq.py)). Текст студента и каждый ответ
-превращаются в векторы TF-IDF (символьные n-граммы 2–5 и слова), близость считается
-косинусом: 70% веса у вопроса, 30% — у вопроса вместе с ответом. Поиск идёт только
-среди ответов на языке текста. Ответ показывается, если близость не ниже порога
-`FAQ_SUGGEST_MIN_SCORE` (по умолчанию 0.14). Ответы той темы, которую ИИ видит в тексте,
-получают до двух раз больше веса (`CATEGORY_BOOST`), поэтому общее слово с ответом другого
-отдела («студенческий») не перебивает нужный ответ.
-
-**Проверка — честно.** Порог и вес темы подобраны на 30 вопросах из
-[tests/test_faq.py](tests/test_faq.py) (18 вопросов, на которые ответ в FAQ есть, и 12, на которые
-ответа нет) и 7 формулировках из второго аудита. Результат: 34 из 37. Нужный ответ стоит первым во
-всех 18 + 7 случаях; из 12 вопросов без ответа сайт ничего не предлагает в 9, а в трёх показывает
-ответ той же темы (проектор → Wi-Fi, два экзамена в одно время → пересдача, студенческий клуб →
-студенческий билет). Без учёта темы было 30 из 37.
-
-- Вопросы и примеры ответов писал один автор, и порог выбран на этих же 30 вопросах,
-  поэтому на настоящих вопросах результат будет ниже. Отдельной контрольной выборки
-  для FAQ нет.
-- Сравниваются слова и тема, а не смысл: вопрос без ответа в FAQ может получить подсказку
-  той же темы. Синонимы стоит дописывать прямо в текст вопроса или ответа.
-- Когда появятся настоящие ответы вуза, замените вопросы в тесте на свои и подберите
-  порог заново.
-
-**Сейчас в FAQ примеры** ([scripts/demo_faq.py](scripts/demo_faq.py), 12 вопросов ×
-3 языка, пометка «example»). Они общие и в основном объясняют, как пользоваться самим
-Helping Desk; счётчики просмотров у них выдуманы скриптом демо-данных. Настоящие
-ответы добавляются на странице **FAQ** в кабинете отдела, примеры убираются командой
-`.venv/bin/python -m scripts.seed_demo --clear` (вместе с демо-заявками).
-
-### Машинный перевод ответов (Tilmash)
-
-Ответ пишется на одном языке, а на два других его переводит модель
-[Tilmash](https://huggingface.co/issai/tilmash) — Meta NLLB-200 1.3B, которую ISSAI (Назарбаев
-Университет) дообучили на корпусе [KazParC](https://github.com/IS2AI/KazParC): по 363 тысячи пар
-предложений казахский–английский–русский, переведённых людьми. По замерам авторов на их тестовом
-наборе она переводит на уровне Yandex и немного хуже Google. Код: [app/translate.py](app/translate.py).
-
-**Как работает.** В редакторе FAQ ([faq-admin.html](public/faq-admin.html)) у ответа есть кнопка
-«Перевести»; в форме нового ответа — галочка «Также перевести на другие языки». Сайт переводит
-предложение за предложением, строки и номера списков остаются на месте, название «Helping Desk»
-не переводится. Переводы получают галочку «Опубликован» исходного ответа: опубликован ответ —
-опубликованы и переводы, скрыт — скрыты и они. В редакторе у них пометка «машинный перевод» и ссылка
-на исходный ответ (`translated_from`). Повторное нажатие добавляет только недостающие языки.
-У примеров (`example`) и у самих переводов кнопки нет.
-
-**Проверяйте перевод.** Модель путает слова сайта: «request» становится «запрос» или «сұраныс», а у
-нас «обращение» и «өтініш»; встречаются неудачные слова («Пассөзді»). Названия кнопок в кавычках тоже
-лучше сверить с тем, как они написаны на сайте. Чтобы студенты увидели переводы только после
-проверки, сохраните ответ без галочки «Опубликован», проверьте переводы и опубликуйте всё вместе.
-
-**Скорость и память** (MacBook M1, 8 ГБ): первая загрузка модели — около 1,5 с, вопрос с ответом на
-один язык — в среднем 3 с, перевод на два языка с загрузкой — 7–8 с. Модель занимает около 1,4 ГБ
-памяти, пока работает сайт.
-
-**Как поставить** (один раз на компьютере, где запускается сайт):
-
-1. Зарегистрируйтесь на huggingface.co, откройте https://huggingface.co/issai/tilmash и примите
-   условия ISSAI. На вкладке «Files and versions» скачайте в одну папку: `config.json`,
-   `pytorch_model.bin` (5,5 ГБ), `tokenizer.json`, `tokenizer_config.json`, `special_tokens_map.json`.
-2. Сожмите модель до 8 бит (получится папка `models/tilmash-ct2`, 1,4 ГБ). Для этого шага нужны
-   свои библиотеки, лучше в отдельном окружении:
-   ```bash
-   python -m venv convert-venv
-   convert-venv/bin/pip install -r requirements-convert.txt
-   convert-venv/bin/python scripts/convert_tilmash.py ~/Downloads/tilmash
-   ```
-   На Windows: `convert-venv\Scripts\pip` и `convert-venv\Scripts\python`. На MacBook M1 сжатию
-   понадобилось до 4,6 ГБ памяти. **Проще:** скопируйте готовую папку `models/tilmash-ct2` с компьютера,
-   где её уже сделали.
-3. Поставьте две библиотеки для самого сайта и перезапустите его:
-   ```bash
-   .venv/bin/pip install -r requirements-translate.txt
-   ```
-   Папку модели можно положить и в другое место: `TRANSLATION_MODEL_DIR` в `.env`.
-
-**Лицензия.** ISSAI выпустили Tilmash под CC BY 4.0, но он сделан на основе NLLB, а NLLB разрешена
-только для некоммерческого использования (CC-BY-NC 4.0). Для учебного проекта это подходит.
-Авторы просят ссылаться на их статью: Yeshpanov R., Polonskaya A., Varol H. A. *KazParC: Kazakh
-Parallel Corpus for Machine Translation*, 2024, [arXiv:2403.19399](https://arxiv.org/abs/2403.19399).
-
-## Что система делает сама (workflow automation)
-
-Раз в минуту сервер запускает `run_automations()` из [app/services.py](app/services.py).
-
-| Когда | Что происходит |
-|---|---|
-| Студент печатает обращение | Под формой показываются похожие ответы FAQ; если ответ помог, заявка не нужна |
-| Пришла заявка | AI ставит категорию, приоритет, отдел, workflow и срок (только рабочее время 9:00–18:00 по будням; праздники из `HOLIDAYS` не считаются); письма отделу и студенту |
-| Приоритет Urgent | Кратчайший срок, пометка [URGENT], письмо админу |
-| Модель не уверена | Заявка идёт в Student Support на ручную проверку |
-| Описание не похоже на настоящие слова | До отправки студента просят описать проблему словами; отправить как есть можно |
-| Такой текст всё же отправлен | Отделы его не получают: студенту уходит вопрос, заявка ждёт ответа и не входит в статистику |
-| Студент объяснил непонятную заявку | AI направляет её как новую; если и ответ непонятен — заявку смотрит человек |
-| Кто-то начал работать с заявкой, у которой нет ответственного | Этот человек становится ответственным |
-| Сотрудник ответил | Студент получает ответ письмом; записывается время первого ответа |
-| Сотрудник задал вопрос | Статус Waiting for student, отсчёт срока останавливается |
-| Студент ответил (текстом или файлом) | Статус снова In Progress, срок сдвигается на время ожидания (в рабочем времени), письмо отделу |
-| Студент молчит 48 часов | Напоминание студенту |
-| Студент молчит 120 часов | Заявка закрывается автоматически |
-| Срок ответа прошёл | Эскалация админу |
-| Заявку перенесли в другой отдел или аккаунт ответственного отключили | Заявка снова свободна |
-| Заявка решена | Студента просят оценить ответ; 7 дней можно открыть заявку заново |
-| 365 дней после решения | Имя, email, тексты и файлы удаляются, остаётся только статистика |
-
-Все сроки из таблицы меняются в `.env`.
-
-## AI-часть: данные, обучение, качество
-
-**Данные**
-
-- `ml/data/phrases.py` — фразы и темы на трёх языках. Из них `ml/build_dataset.py`
-  собирает 5 730 синтетических обучающих примеров (`ml/data/train.csv`).
-- `ml/data/gold.csv` — 216 обращений, написанных вручную (по 12 на каждую пару
-  «категория × язык»). Половина — **dev** (на ней выбирали модель и порог), половина —
-  **test** (только итоговая оценка). В обучение gold не попадает.
-- `ml/data/survey_questions.csv` — **1 029 настоящих вопросов студентов** из опроса
-  (подробно — в разделе «Реальные вопросы студентов» ниже). Каждый студент целиком попадает
-  в одну часть: train (обучение), dev (выбор модели) или test (итоговая оценка).
-
-**Обучение**
-
-```bash
-.venv/bin/python -m ml.build_dataset   # пересобрать train.csv после правки phrases.py
-.venv/bin/python -m ml.train           # обучить, оценить, сохранить модель и отчёт
-```
-
-Скрипт сравнивает три типа моделей и то, сколько «весит» реальный вопрос (×1 или ×3),
-на dev (рукописный dev + dev из опроса), там же выбирает порог уверенности и один раз
-считает метрики на обоих test. Отчёт сохраняется в `ml/model/metrics.json` и показывается
-на странице **«О системе»**. Модель приоритета учится только на синтетике: в опросе нет
-разметки срочности.
-
-**Качество на рукописном test (108 обращений, которые модель не видела)**, после обучения
-на опросе (19.10.2026):
-
-| Что измеряем | Результат |
-|---|---|
-| Категория, accuracy | **72%** (95% интервал 63–80%), macro-F1 0.71; случайный выбор дал бы 17% |
-| По языкам | English 69%, Russian 75%, Kazakh 72% |
-| Направлено автоматически (уверенность ≥ 60%) | 73% заявок, из них верно **82%**; остальные 27% — человеку |
-| Приоритет, точное совпадение | 63% |
-| Приоритет, ошибка не больше одного уровня | 81% |
-| Срочные заявки, помеченные Urgent | **75%** (одна модель без правил — 33%) |
-| Определение языка | 100% |
-
-На dev категория определяется в 87% случаев.
-
-## Реальные вопросы студентов (опрос)
-
-Опрос первокурсников (164 анкеты, октябрь–декабрь 2024, судя по ответам — SDU) получен
-от преподавателя. В анкете студент писал список вопросов, с которыми столкнулся в начале
-учёбы, и, если нашёл, — решение.
-
-**Как данные попали в проект** ([ml/survey.py](ml/survey.py)):
-
-```bash
-.venv/bin/python -m ml.survey "copy of survey.xlsx"   # → ml/data/survey_questions.csv
-.venv/bin/python -m ml.train
-```
-
-- Нумерованные списки разбиты на отдельные вопросы: **1 029 вопросов из 162 анкет**
-  (казахский 438, русский 310, английский 281); у 265 есть ответ студента с тем же номером.
-- Почта, телефоны и имена людей удалены (имена эдвайзеров и преподавателей нашлись в двух
-  анкетах). Сам файл опроса в проект не копируется.
-- Каждый студент целиком попадает в одну часть: train 50%, dev 15%, test 35% (556 / 95 / 335
-  вопросов с категорией). Так вопросы одного человека не оказываются и в обучении, и в проверке.
-- **Категории проставлены вручную ИИ-ассистентом (Claude)** по правилам `LABELING_RULES`
-  в `ml/survey.py`, не глядя на ответы модели. Это не «золотая» человеческая разметка — её
-  нужно проверить команде (колонка `category`, после правки снова запустить `ml.train`).
-  43 вопроса помечены «not a request» (рассуждения, шутки) и не используются.
-- Проверка разметки на согласие со студентами: в анкетах, которые сами студенты отметили
-  «по общежитию», 64% вопросов получили категорию Accommodation; в анкетах «по университету» — 5%.
-
-**Результат на test из опроса (335 вопросов, не участвовали ни в обучении, ни в выборе модели)**
-
-| Что измеряем | Без вопросов опроса | С вопросами опроса |
-|---|---|---|
-| Категория, accuracy | 59% (54–65%) | **70%** (65–75%) |
-| Macro-F1 | 0.57 | **0.67** |
-| По языкам | — | English 67%, Russian 67%, Kazakh 74% |
-| Направлено автоматически (≥ 60%) | 64% заявок, верно 73% | 70% заявок, верно **78%** |
-| Помечено High или Urgent | — | 13% (это обычные вопросы — чем меньше, тем меньше ложных тревог) |
-
-Старая модель (до этапа, только синтетика, порог 50%) на этом же test давала 61%.
-
-**Честно о цифрах:**
-
-- Реальные вопросы дали **+10,5 пункта** на реальных же вопросах. На рукописном test
-  модель без опроса показывает 75%, с опросом — 72%: разница в 3 обращения из 108, это
-  в пределах случайности.
-- Разметка сделана ИИ, а вопросы — от одного вуза и за один год; на другом вузе цифры будут другими.
-- Test из опроса измерялся трижды: старой моделью (61%), после обучения (70%) и после
-  исправления языковых меток (те же 70% — категории не менялись). Рукописный test теперь
-  измерен пять раз.
-- Категория «Other» широкая (столовая, транспорт, корпуса); её граница с Student Affairs
-  спорная — это главный источник расхождений.
-
-**Ответы студентов — в черновики FAQ:**
-
-```bash
-.venv/bin/python -m scripts.survey_faq
-```
-
-72 ответа, где студент сообщает факт (часы библиотеки, как восстановить ID-карту, как
-проверить оплату в MySDU...), добавлены в FAQ как **скрытые черновики** с пометкой
-«Student survey (draft)». Студенты их не видят, пока сотрудник не проверит, не перепишет
-и не опубликует ответ в редакторе FAQ. Мнения, «не знаю», ответы с именами и совет
-скачивать книги с пиратского сайта не взяты.
-
-**Демо-данные** (`scripts.seed_demo`) теперь включают 100 реальных вопросов из частей
-dev и test опроса — на них модель не обучалась.
-
-**Как читать эти цифры — честно**
-
-- Модель учится на синтетических фразах и 556 вопросах из опроса. На dev — запросы со
-  словами, которые модель уже знает (ошибки на рукописном dev изучались, словарь
-  дополнялся); на test — формулировки, которых в обучении не было.
-- Слабое место — IT (на test найдено 44% IT-заявок) и английский язык.
-- Обучающие фразы, рукописный проверочный набор и правила срочности написаны одним
-  автором, поэтому рукописный test — оптимистичная оценка; честнее — test из опроса.
-  Рукописный test измерялся по ходу работы: первая версия данных (3 412 примеров) дала 64%
-  по категориям и 50% срочных; после расширения словаря и правил — 71% и 75%; после обучения
-  на опросе — 72% и 75%.
-- Казахские фразы писал не носитель языка — их стоит вычитать.
-- Приоритет субъективен: сотрудник может поменять его в один клик, и это сохраняется.
-
-**Проверьте на своих данных** — это самая честная оценка. Соберите 50–100 обращений
-(колонки `text,category,priority`) и запустите:
-
-```bash
-.venv/bin/python -m ml.evaluate my_requests.csv
-```
-
-**Как улучшать модель**
-
-1. Добавить фразы и темы в `ml/data/phrases.py`, пересобрать и переобучить.
-2. Учиться на исправлениях сотрудников: решённые заявки с итоговыми категорией и
-   приоритетом выгружаются в обучающие данные.
-
-```bash
-.venv/bin/python -m ml.export_feedback   # → ml/data/feedback.csv (реальные тексты, не публикуйте)
-.venv/bin/python -m ml.train
-```
-
-**LLM (необязательно).** Если в `.env` указать `OPENAI_API_KEY`, LLM дополнительно пишет
-краткое summary и даёт второе мнение, когда своя модель не уверена. Тексты обращений
-тогда уходят в OpenAI. Любая ошибка LLM не ломает сайт — работает своя модель.
-Эта ветка покрыта тестами с подставным клиентом, но **с настоящим ключом не запускалась**;
-имя модели `gpt-5.6-luna` взято из первой версии проекта и не проверено.
-
-## Настройка
-
-Скопируйте `.env.example` в `.env`. Все строки необязательны.
-
-- `DEMO_MODE` — демо-аккаунты на страницах входа. Без этой строки демо-режим включён, только
-  пока `BASE_URL` — это ваш компьютер (`localhost`, `127.0.0.1`): локальный запуск и защита
-  работают как раньше, а сайт с настоящим адресом в `BASE_URL` демо-паролей не покажет.
-  `DEMO_MODE=true` включает его на любом адресе, `DEMO_MODE=false` выключает: демо-аккаунты
-  исчезают со страницы входа и перестают работать. Без демо-режима при первом запуске
-  создаётся один админ (`FIRST_ADMIN_EMAIL`), который заводит остальных. Его пароль берётся из
-  `FIRST_ADMIN_PASSWORD`; если переменной нет, случайный временный пароль один раз печатается
-  в консоли.
-- `BASE_URL` — адрес сайта для ссылок в письмах, например `https://helpdesk.university.kz`.
-  На опубликованном сайте его нужно указать обязательно (от него зависят ссылки в письмах и
-  демо-режим).
-- `SMTP_USER`, `SMTP_PASS` — реальная отправка писем, в том числе ссылок «Забыли пароль?»
-  (как настроить Gmail — в разделе «Забытый пароль»). Без них письма не уходят, но каждое
-  видно в журнале на странице Analytics (под аккаунтом Admin).
-- `ALLOWED_EMAIL_DOMAINS` — домены почты студентов, через запятую. Без строки — `sdu.edu.kz`;
-  пустое значение (`ALLOWED_EMAIL_DOMAINS=`) пускает любой адрес.
-- `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` — вход через Google (раздел «Вход через Google»).
-- `HOST=0.0.0.0` — открыть сайт с других устройств в той же сети.
-- `REMIND_STUDENT_AFTER_HOURS`, `AUTO_CLOSE_AFTER_HOURS`, `REOPEN_WINDOW_DAYS`,
-  `RETENTION_DAYS` — сроки автоматических действий. Для демо удобно поставить часы
-  поменьше, например `REMIND_STUDENT_AFTER_HOURS=0.02` (около минуты).
-- `FAQ_SUGGEST_MIN_SCORE` — насколько ответ FAQ должен быть похож на текст студента,
-  чтобы его показать (от 0 до 1, по умолчанию 0.14). Больше — подсказок меньше, но они точнее.
-- `TRANSLATION_MODEL_DIR` — папка модели машинного перевода FAQ (по умолчанию `models/tilmash-ct2`,
-  см. «Машинный перевод ответов (Tilmash)»). Нет папки — нет кнопки «Перевести».
-- `WORK_HOURS`, `WORKING_DAYS`, `HOLIDAYS`, `UTC_OFFSET_HOURS` — рабочее время для сроков ответа
-  ([app/workflow.py](app/workflow.py)). По умолчанию `09:00-18:00`, дни `mon,tue,wed,thu,fri`,
-  праздников нет, время UTC+5. Рабочий день задаёт и длину сроков: высокий приоритет — один
-  рабочий день, средний — три, низкий — пять. Праздники и перенесённые выходные пишутся датами через запятую:
-  `HOLIDAYS=2026-12-16,2027-01-01`; их нужно переписать из официального календаря на год.
-  Сроки уже открытых обращений при смене этих строк не пересчитываются.
-- `ATTACHMENT_MAX_MB`, `ATTACHMENTS_PER_REQUEST` — размер одного файла (по умолчанию 5 МБ) и
-  число файлов в обращении (по умолчанию 10).
-- `CONFIRMATION_HOURS` — сколько часов работает ссылка подтверждения почты (по умолчанию 48).
-
-Текст на странице `/privacy.html` — шаблон для учебного проекта: перед реальным
-использованием его должен проверить вуз.
-
-База данных — файл `data/helpdesk.sqlite3`, файлы из переписки — папка `data/attachments`
-(в резервную копию нужны обе). Удалите их, чтобы начать с чистого листа.
-Убрать только демо-данные: `.venv/bin/python -m scripts.seed_demo --clear`.
-Вернуть демо к исходному виду после репетиции (заявки, примеры FAQ, пароли и отделы
-демо-сотрудников, пароли демо-студентов): `.venv/bin/python -m scripts.seed_demo --reset`. Аккаунты, созданные
-админом вручную, эта команда не трогает.
-
-## Показ Sprint 7 на защите
-
-Страница «Проверка системы» показывает три сценария истории 7 прямо на сайте. Накануне защиты:
-
-1. Запустите `.venv/bin/python -m scripts.seed_demo --reset`: демо-данные будут свежими, а примеры
-   начнутся с первого шага. Свои обращения команда не трогает.
-2. Запустите сайт, войдите админом и откройте «Проверка системы» (меню слева, «Администрирование»).
-
-**US7-1, одно обращение от начала до конца** — вкладка «Путь обращения»:
-
-1. Выберите пример сверху. Удобно начать с казахского, а четвёртым показать ручную проверку.
-2. Нажимайте «Следующий шаг» (дальше хватает клавиши Enter). На шаге 1 обратите внимание на ID:
-   он вверху правой колонки и не меняется до конца.
-3. С шага 3 под текстом таблица: что видит студент и что видит отдел. Галочка в строке значит, что
-   обе стороны видят одно и то же. На шаге с вопросом у отдела есть внутренняя заметка, у студента
-   её нет — это видно в строке «Сообщения».
-4. «Открыть в очереди» и «Открыть страницу студента» показывают то же обращение на обычных
-   страницах. Страница студента попросит войти тем демо-студентом, который указан под кнопками:
-   у казахского примера это Asylzhan Bekov, у русского и у ручной проверки — Polina Orlova,
-   у английского — David Brown. В одном браузере могут быть открыты админ и один студент, поэтому
-   войдите заранее студентом того примера, который покажете. Под другим студентом сайт ответит,
-   что такого обращения нет: чужие обращения он не открывает.
-5. «Начать заново» удаляет обращение этого примера вместе с файлом, и его можно показать ещё раз.
-
-**US7-2, дефект найден** — вкладка «Дефект и исправление»:
-
-1. Выберите учебный дефект, например «Обращение попадает не в тот отдел».
-2. Нажмите «1. Запустить проверку». Видно, на каком этапе ошибка, а справа — запись о дефекте:
-   что проверялось, что ожидалось и что получилось. Настоящие дефекты записаны так же в
-   [docs/defect-log.md](docs/defect-log.md).
-
-**US7-3, проверка после исправления** — там же:
-
-1. Нажмите «2. Исправить дефект и проверить снова». Во второй колонке все этапы пройдены, а
-   строка сверху говорит, сколько сравнений теперь проходит и сколько проходит по-прежнему.
-2. «Без дефекта: проверить сайт как есть» проверяет сам сайт, без учебного дефекта.
-
-Учебный дефект — не ошибка в коде сайта. Проверка сама портит результат одного этапа во временной
-базе, так же, как это сделала бы ошибка в коде. «Исправить» значит запустить ту же проверку без
-этой порчи. Настоящие ошибки проверка тоже находит: в тестах функция сайта специально ломается,
-и проверка об этом сообщает.
-
-Код: [app/examples.py](app/examples.py) (примеры по шагам),
-[app/system_check.py](app/system_check.py) (автоматическая проверка),
-[app/routes_check.py](app/routes_check.py) (адреса страницы). Картинки, которые студенты
-прикладывают в примерах, лежат в `app/example_files/`.
-
-## Тесты
-
-```bash
-.venv/bin/pip install -r requirements-dev.txt
-.venv/bin/python -m pytest
-```
-
-361 тест: приёмочные сценарии всех семи историй на Gherkin, пожарная тревога и дым — срочно
-(дефект D-15), показ Sprint 7 (примеры по шагам, проверка с учебными дефектами), машинный перевод FAQ,
-сценарии истории 4 (статус обращения, история статусов, аналитика админа), скрипты страницы без одинаковых имён (дефект D-09), пример на главной совпадает с
-ответом ИИ, файлы в переписке (кто может открыть, типы и размер, удаление по сроку), подтверждение
-почты (одинаковый ответ на занятый адрес, ссылка один раз и со сроком, чужой пароль не
-проходит), сроки по рабочим дням (выходные и праздники, ожидание через выходные), исправление
-шаблона, сквозной путь обращения от формы до ответа и аналитики (история 7), очередь по
-страницам с фильтрами, порядком, счётчиками и списками работы на сервере, контраст фокуса и полей,
-демо-режим только на своём компьютере, сжатие и один словарь на страницу, значок сайта, заголовки
-без пропусков, описание API только в демо-режиме, метки новых ответов для студента, забытый пароль по ссылке (одна ссылка — один раз, срок, журнал писем без ссылки,
-одинаковый ответ для любой почты), смена пароля студентом, страница студентов у админа,
-только адреса @sdu.edu.kz, вход через Google (с подставными ответами Google), три языка
-сайта (переводы страниц и сервера, ошибки и история на языке страницы, письма студенту на
-его языке), маршрутизация на трёх языках, правила маршрутизации
-админа, проверка текста
-и путь непонятной заявки, импорт опроса (разбивка, удаление личных данных,
-части train/dev/test, черновики FAQ), срочность, ручная проверка, аккаунты студентов
-и форма обращения, личные аккаунты сотрудников (временный пароль, роли, отключение, сброс),
-ответственный за заявку, права отделов,
-статусы, перенос, эскалация просрочки, переписка и внутренние заметки,
-пауза срока при ожидании студента, напоминание и автозакрытие, оценка и повторное
-открытие, шаблоны ответов, FAQ (подсказки на трёх языках, права отделов, счётчики),
-согласие и удаление персональных данных, обновление старой базы, аналитика, валидация,
-ограничение частоты запросов, LLM-ветка, демо-данные, целостность страниц.
-
-Тесты сценариев из файла user stories названы по номерам сценариев: `test_us1_1_...`,
-`test_us1_2_...`, `test_us1_3_...`, `test_us4_1_...`, `test_us4_2_...`, `test_us4_3_...` в [tests/test_students.py](tests/test_students.py),
-`test_us3_...` в [tests/test_routing.py](tests/test_routing.py). Проверка текста и путь
-непонятной заявки — в [tests/test_unclear.py](tests/test_unclear.py), языки сайта — в
-[tests/test_i18n.py](tests/test_i18n.py), пароли — в [tests/test_passwords.py](tests/test_passwords.py),
-вход через Google — в [tests/test_google.py](tests/test_google.py).
-
-История 7 (интеграция и качество): `test_us5_1_...` в [tests/test_end_to_end.py](tests/test_end_to_end.py)
-проходят весь путь обращения (до 23 ноября это была история 5, названия тестов остались прежними).
-Страница «Проверка системы» — в [tests/test_system_check.py](tests/test_system_check.py). Тесты дефектов названы по их номерам в
-[docs/defect-log.md](docs/defect-log.md): `test_d02_...` и `test_d08_...` в
-[tests/test_accessibility.py](tests/test_accessibility.py), `test_d05_...` и `test_d06_...` в
-[tests/test_queue.py](tests/test_queue.py), `test_d07_...` в [tests/test_setup.py](tests/test_setup.py),
-`test_d15_...` в [tests/test_ai.py](tests/test_ai.py).
-Новый дефект записывайте в журнал по шаблону в его конце: сначала тест, который его
-показывает и падает, потом исправление, потом прогон всех тестов.
-
-### Приёмочные тесты (Gherkin)
-
-QA-сценарии файла user stories лежат в `tests/acceptance/`: один файл `.feature` на историю,
-сценарии названы как в файле (`US1-1 Submit a valid request`, …). Запустить только их:
-
-```bash
-.venv/bin/python -m pytest tests/test_acceptance.py -v
-```
-
-Каждая строка Given/When/Then/And сценария должна совпасть с одним из шагов в
-[tests/test_acceptance.py](tests/test_acceptance.py) (функции с `@step(...)`). Чтобы добавить
-сценарий, допишите его в `.feature`; если такого шага ещё нет, тест упадёт и назовёт файл, строку и
-шаг, которого не хватает, — тогда добавьте функцию шага. Отдельный тест проверяет, что сценариев 25 и
-у каждой истории они есть: новый сценарий — поменяйте и это число.
-
-Этап 2 плана из аудита: как страницы передаются и что есть на каждой из них — в
-[tests/test_pages.py](tests/test_pages.py), метки новых ответов — в [tests/test_unread.py](tests/test_unread.py).
-Этап 3: файлы — в [tests/test_attachments.py](tests/test_attachments.py), подтверждение почты — в
-[tests/test_confirmation.py](tests/test_confirmation.py), рабочие дни — в
-[tests/test_working_days.py](tests/test_working_days.py).
-
-Автоматические действия сервер запускает раз в минуту сам; в тестах этот фоновый запуск выключен
-(`AUTOMATIONS_IN_BACKGROUND=false` в [tests/conftest.py](tests/conftest.py)), и тесты вызывают
-`run_automations()` сами, когда им нужно. Иначе он изредка срабатывал посреди теста.
-
-## Структура проекта
+| Server | Python 3.11–3.14, FastAPI, Uvicorn |
+| Database | SQLite |
+| AI | scikit-learn: TF-IDF and logistic regression, our own urgency rules |
+| Pages | HTML, CSS and JavaScript, no frameworks |
+| FAQ translation (optional) | Tilmash, a model by ISSAI (Nazarbayev University) |
+| Tests | pytest and Gherkin scenarios: 363 automated tests |
+
+## Project structure
 
 ```
-run.py                  запуск сервера
-app/
-  main.py               приложение FastAPI, заголовки безопасности, статика
-  config.py             настройки: отделы, сроки, workflow, лимиты
-  routes_public.py      API для студента: аккаунт, отправить, «Мои обращения», отследить, FAQ
-  students.py           аккаунты студентов: регистрация, вход, чьё обращение
-  routes_accounts.py    API входа и аккаунтов: войти, выйти, сменить пароль, управление (админ)
-  routes_staff.py       API для отделов: очередь, ответственный, шаблоны, редактор FAQ, аналитика, модель
-  routes_check.py       API страницы «Проверка системы» (админ, только демо-режим)
-  examples.py           примеры по шагам для защиты Sprint 7; картинки к ним — в example_files/
-  system_check.py       автоматическая проверка всей системы и учебные дефекты
-  desk_queue.py         очередь отдела: фильтры, порядок, счётчики и страницы по 25 обращений
-  accounts.py           личные аккаунты: кто вошёл, роли, создание, отключение, сброс пароля
-  faq.py                FAQ: поиск похожих ответов, права на редактирование, счётчики
-  translate.py          машинный перевод ответов FAQ (Tilmash, необязательно)
-  services.py           логика: заявка, переписка, оценка, непонятный текст, автоматические действия, письма
-  routing.py            правила маршрутизации: категория → отдел, названия отделов, порог (админ)
-  workflow.py           выбор workflow, срок ответа в рабочее время
-  attachments.py        файлы в переписке: проверка типа и размера, хранение, выдача после проверок
-  confirmations.py      подтверждение почты нового студента: одноразовая ссылка
-  analytics.py          расчёт показателей
-  db.py                 SQLite: таблицы, отделы, первые аккаунты, обновление старой базы
-  security.py           хэши паролей, временные пароли, ограничение частоты запросов
-  emailer.py            письма и их журнал
-  passwords.py          забытый пароль: одноразовая ссылка на почту
-  google_auth.py        вход через Google (только если заданы ключи в .env)
-  i18n.py               тексты сервера на русском и казахском, язык страницы
-  ai/
-    pipeline.py         triage(): весь путь от текста до решения
-    classifier.py       загрузка моделей, предсказание, ключевые слова
-    quality.py          проверка «это настоящие слова?» по парам букв
-    priority_rules.py   правила срочности (en / ru / kk)
-    llm.py              необязательный шаг с LLM
-ml/
-  data/phrases.py       фразы для синтетического датасета
-  data/gold.csv         проверочный набор, написанный вручную
-  data/survey_questions.csv  реальные вопросы студентов из опроса (с категориями)
-  survey.py             опрос (.xlsx) → отдельные вопросы, разбивка train/dev/test
-  xlsx.py               чтение .xlsx без дополнительных библиотек
-  build_dataset.py      сборка train.csv
-  train.py              обучение и оценка
-  letter_pairs.py       таблица пар букв для проверки текста, порог и её честные цифры
-  evaluate.py           проверка на своём файле
-  export_feedback.py    исправления сотрудников → обучающие данные (без непонятных текстов)
-  model/                обученная модель, metrics.json и letter_pairs.json
-data/                   база (helpdesk.sqlite3) и файлы из переписки (attachments/); в архив команде файлы не попадают
-public/                 страницы, стили и скрипты (без библиотек)
-public/confirm-email.*  страница ссылки из письма подтверждения почты
-public/lang/            тексты страниц на русском и казахском
-public/favicon.svg      значок сайта (лампочка из шапки)
-public/robots.txt       что могут показывать поисковики: главную и FAQ
-scripts/seed_demo.py    демо-данные
-scripts/demo_faq.py     примеры ответов FAQ на трёх языках
-scripts/survey_faq.py   ответы студентов из опроса → скрытые черновики FAQ
-scripts/convert_tilmash.py  скачанный Tilmash → сжатая модель models/tilmash-ct2
-models/                 модель перевода (в архив команде не попадает)
-tests/                  автотесты
-docs/defect-log.md      журнал дефектов: что нашли, как исправили, как проверили заново
+run.py      starts the server
+app/        the server: API, request handling, AI (app/ai), routing, email, database
+ml/         AI data and model training, the quality report (ml/model/metrics.json)
+public/     site pages and interface translations (public/lang)
+scripts/    demo data, example FAQ answers, translation model setup
+tests/      automated tests; the user story QA scenarios are in tests/acceptance
+docs/       guide, changelog, defect log, screenshots
 ```
 
-## Что изменилось по сравнению с первой версией (Node.js)
+## Documents
 
-- Бэкенд переписан на Python (FastAPI); страницы остались на обычных HTML/CSS/JS.
-- Студент больше не выбирает категорию — её, срочность, отдел и workflow определяет AI.
-- Добавлены: код и страница отслеживания, история заявки, сроки ответа и эскалация,
-  перенос между отделами, аккаунт Admin, аналитика, страница модели, демо-данные.
-- Исправлено: email отделов из `.env` теперь обновляется при каждом запуске; студент
-  не ждёт, пока отправятся письма; ошибка загрузки больше не выглядит как «заявок нет»;
-  в поле email нельзя вписать несколько адресов; пароли не зашиты в HTML.
-- Убран открытый эндпоинт `/api/ai/help`: через него кто угодно мог тратить ваш API-ключ.
-- Защита: проверка всех полей, ограничение частоты запросов и попыток входа,
-  случайный код отслеживания вместо номера заявки, заголовки безопасности (CSP).
-- Вместо общего пароля отдела — личные аккаунты сотрудников, роль админа и
-  ответственный за каждую заявку.
-- У студентов свои аккаунты и список «Мои обращения»; у обращения есть тема и
-  дополнительные сведения.
-- Сайт на трёх языках (английский, русский, казахский); письма студенту приходят на языке
-  страницы, с которой он отправил обращение.
-- Забытый пароль восстанавливается по ссылке на почту; у админа есть страница студентов;
-  по желанию — вход через Google с университетским аккаунтом.
-
-## Ограничения
-
-- Подтверждение почты работает по-настоящему только с настроенной почтой (SMTP). Без неё
-  ссылку видно лишь в демо-режиме на странице, а на сайте без почты и без демо-режима проверка
-  выключена — там чужим адресом зарегистрироваться можно. Неподтверждённые аккаунты сами не
-  удаляются.
-- Вход через Google проверен только автотестами с подставными ответами Google: с настоящими
-  ключами его ещё никто не запускал.
-- Обращения, отправленные до появления аккаунтов студентов, открываются по коду
-  отслеживания: у кого код, тот и может их читать.
-- Нет двухфакторной защиты и входа через систему вуза (SSO), кроме Google. Ролей две:
-  сотрудник отдела и админ; руководителя отдела с отдельными правами нет.
-- Файлы хранятся на диске сервера (`data/attachments`) и не проверяются антивирусом; тип
-  определяется по первым байтам, но содержимое PDF сайт не разбирает. Как PDF выглядит в новой
-  вкладке, проверено только на сервере (тип и заголовки): встроенная панель браузера в Claude
-  PDF не показывает.
-- Поиск по FAQ сравнивает слова, а не смысл, и проверен только на 30 своих вопросах.
-  Кнопки «помогло / не помогло» анонимные: один человек может нажать несколько раз.
-- Казахский перевод сверен с орфографическим словарём emle.kz, но словарь проверяет только написание
-  слов, а не окончания и естественность фраз: взгляд носителя языка всё ещё полезен. Заимствований
-  «аккаунт», «браузер», «сервер», «портал», «логин», «спам», «эскалация», «хэш» в словаре нет, а
-  замены («тіркелгі», «шолғыш») там тоже не найдены, поэтому они оставлены. Письма отделам и журнал
-  уведомлений — только на английском.
-- Проверка текста смотрит на буквы, а не на смысл: настоящие слова не по делу
-  («привет, как дела») она пропускает, а казахский латиницей или другой алфавит может
-  посчитать непонятным — для этого у студента есть кнопка Send anyway.
-- Рабочее время одно на все отделы (`WORK_HOURS`, по умолчанию 9:00–18:00), обеденный перерыв
-  не учитывается. Праздники нужно вписать в `HOLIDAYS` самим, сайт их не знает. Строки типовых
-  обращений («Справка», «Пересдача», «Оплата») — примеры, их ещё не согласовали с отделами.
-- Отправка писем через SMTP и LLM-ветка не проверялись на реальных сервисах.
-- SQLite подходит для демо и небольшой нагрузки; для хостинга нужна постоянная база.
+- [Detailed guide](docs/guide.md) (in Russian): every page of the site, languages, a request's
+  path, accounts and passwords, the FAQ and translation, the AI and its quality, `.env` settings,
+  mail and Google sign-in, the defense demo, tests, limitations.
+- [Changelog](docs/changelog.md) (in Russian): changes by date.
+- [Defect log](docs/defect-log.md): what was found, how it was fixed and how it was retested.
+- [Acceptance scenarios](tests/acceptance): the QA scenarios of the seven user stories in Gherkin.

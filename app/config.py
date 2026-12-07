@@ -6,6 +6,7 @@ departments, priority levels, response deadlines (SLA), workflows, limits.
 
 import os
 import secrets
+import tempfile
 from datetime import date
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -71,7 +72,15 @@ def env_dates(name: str) -> set[date]:
 
 
 # ----------------------------------------------------------------------- paths
-DATA_DIR = Path(os.getenv("DATA_DIR") or BASE_DIR / "data")
+# On Vercel (vercel.com) the project folder is read-only: only the temporary folder can be
+# written, and Vercel empties it whenever it starts a new copy of the server. So the data there
+# lives only until the next restart: a demo, not a real help desk (defect D-16).
+# Vercel sets VERCEL=1 by itself; any other host where the project can not be written counts too.
+ON_VERCEL = bool(os.getenv("VERCEL"))
+_PROJECT_DATA = BASE_DIR / "data"
+READ_ONLY_HOST = ON_VERCEL or not os.access(_PROJECT_DATA if _PROJECT_DATA.exists() else BASE_DIR, os.W_OK)
+DATA_DIR = Path(os.getenv("DATA_DIR")
+                or (Path(tempfile.gettempdir()) / "helping-desk" if READ_ONLY_HOST else _PROJECT_DATA))
 DB_PATH = DATA_DIR / "helpdesk.sqlite3"
 PUBLIC_DIR = BASE_DIR / "public"
 MODEL_DIR = BASE_DIR / "ml" / "model"
@@ -81,7 +90,17 @@ LETTER_PAIRS_PATH = MODEL_DIR / "letter_pairs.json"     # the "real words?" chec
 
 # ---------------------------------------------------------------------- server
 PORT = int(os.getenv("PORT") or 3000)
-BASE_URL = (os.getenv("BASE_URL") or f"http://localhost:{PORT}").rstrip("/")
+
+
+def default_base_url() -> str:
+    """This computer; on Vercel the address of the project, which Vercel gives without https://."""
+    vercel_address = (os.getenv("VERCEL_PROJECT_PRODUCTION_URL") or os.getenv("VERCEL_URL") or "").strip()
+    if ON_VERCEL and vercel_address:
+        return "https://" + vercel_address
+    return f"http://localhost:{PORT}"
+
+
+BASE_URL = (os.getenv("BASE_URL") or default_base_url()).rstrip("/")
 
 
 def is_this_computer(url: str) -> bool:
@@ -91,8 +110,13 @@ def is_this_computer(url: str) -> bool:
 
 # DEMO_MODE=true shows the demo accounts on the login page (handy for a defense).
 # Without the line it is on only while BASE_URL is this computer, so a site put online
-# with its real BASE_URL never shows demo passwords by mistake (defect D-07).
-DEMO_MODE = env_bool("DEMO_MODE", is_this_computer(BASE_URL))
+# with its real BASE_URL never shows demo passwords by mistake (defect D-07). On Vercel it is
+# off without the line even if Vercel does not tell the address.
+DEMO_MODE = env_bool("DEMO_MODE", is_this_computer(BASE_URL) and not READ_ONLY_HOST)
+# A database without any requests gets the demo requests and example FAQ answers by itself on
+# the first request (scripts/seed_demo.py), only in demo mode. On by default on Vercel, where the
+# database is new after every restart; on this computer python -m scripts.seed_demo does it.
+SEED_DEMO_DATA = env_bool("SEED_DEMO_DATA", READ_ONLY_HOST)
 
 # ------------------------------------------------------------ domain vocabulary
 CATEGORIES = ["Academic", "Finance", "IT", "Student Affairs", "Accommodation", "Other"]
@@ -267,8 +291,8 @@ PROBLEM_MAX = 4000
 SUBJECT_MAX = 120          # the subject line of a request
 DETAILS_MAX = 1000         # optional supporting information: course, room, order number...
 # Files in a conversation (app/attachments.py): PNG, JPG or PDF up to this size, and at most
-# this many files in one request.
-ATTACHMENT_MAX_MB = int(os.getenv("ATTACHMENT_MAX_MB") or 5)
+# this many files in one request. Vercel takes requests of at most 4.5 MB, so there it is 4 MB.
+ATTACHMENT_MAX_MB = int(os.getenv("ATTACHMENT_MAX_MB") or (4 if READ_ONLY_HOST else 5))
 ATTACHMENTS_PER_REQUEST = int(os.getenv("ATTACHMENTS_PER_REQUEST") or 10)
 
 # Students register with an address of these domains; a subdomain counts too
