@@ -35,11 +35,12 @@ Severity: **P0** critical, blocks publishing · **P1** high · **P2** medium · 
 | D-13 | The FAQ search misses "не могу войти в портал" (second audit, N2) | FAQ search | P2 | Fixed, retested | `test_the_topic_of_the_text_finds_the_right_answer` |
 | D-14 | A deadline can fall at night (second audit, N4) | Deadlines | P2 | Fixed, retested | `tests/test_working_days.py` (13 tests) |
 | D-15 | A fire alarm or plain "smoke" in English got the priority Low (found 6 Dec) | AI urgency rules | P1 | Fixed, retested | `test_d15_*` (9 cases) |
-| D-16 | On Vercel every API request fails: the server writes into a read-only folder (found 8 Dec) | Start-up, settings | P0 | Fixed; retest on Vercel after the new version | `test_d16_*` (2) |
+| D-16 | On Vercel every API request fails: the server writes into a read-only folder (found 8 Dec) | Start-up, settings | P0 | Fixed; the retest on Vercel found D-17 | `test_d16_*` (2) |
+| D-17 | On Vercel the server still stops at start: it looks for `public/`, which Vercel keeps on its CDN (found 8 Dec, D-16 retest) | Start-up | P0 | Fixed; retest on Vercel after the new version | `test_d17_*` (1) |
 
 Regression run after the fixes, 4 Nov 2026: **220 tests passed** (201 earlier tests and 19 new ones), 49 s.
 After D-09, 7 Nov 2026: **286 tests passed**. After D-10, 17 Nov 2026: **290 tests passed**. After D-11–D-14, 17 Nov 2026: **293 tests passed**. After D-15 and the acceptance tests in Gherkin,
-6 Dec 2026: **361 tests passed**. After D-16, 8 Dec 2026: **363 tests passed**.
+6 Dec 2026: **361 tests passed**. After D-16, 8 Dec 2026: **363 tests passed**; after D-17, the same day: **364 tests passed**.
 
 ## Defects
 
@@ -277,6 +278,31 @@ After D-09, 7 Nov 2026: **286 tests passed**. After D-10, 17 Nov 2026: **290 tes
   demo requests, a demo student signs in and sends a request, nothing is written into the project)
   and `test_d16_on_vercel_the_data_goes_to_the_temporary_folder`: both failed before the fix
   (`PermissionError` on `data/.session_secret`; no `SEED_DEMO_DATA` setting) and pass now.
+- **Retest on Vercel, 8 Dec:** the new version (commit `c38fdaa`) was published, yet every
+  `/api/...` request still answered `FUNCTION_INVOCATION_FAILED`: the server stopped at start for a
+  second reason, D-17. **Fail** on Vercel; the D-16 tests pass.
+
+### D-17 On Vercel the server still stops at start (found in the D-16 retest on 8 December 2026, P0)
+
+- **Steps:** publish the version with the D-16 fix (commit `c38fdaa`) on Vercel and open
+  https://helping-desk-2.vercel.app.
+- **Expected:** as in D-16: `/api/...` answers, the FAQ search and step 2 of "How it works" work.
+- **Actual before the fix:** Vercel reported the deployment as completed, but every `/api/...`
+  request still answered 500 `FUNCTION_INVOCATION_FAILED` after about 6 seconds. The same commit,
+  unpacked from git into a read-only folder with Vercel's settings, starts on this computer and
+  answers the FAQ. It fails in exactly this way only when the `public/` folder is missing
+  (`RuntimeError: Directory '.../public' does not exist`, from `app.mount("/", Pages(...))`), and
+  Vercel's FastAPI documentation says not to mount `public/`: Vercel sends those files from its own
+  CDN. Vercel's error log was not read, so this is the cause found by reproducing the failure; the
+  retest on Vercel confirms it.
+- **Fix:** `app/main.py`: the pages of `public/` are mounted only when the folder is there, and
+  `/favicon.ico` answers 404 instead of failing without it. On Vercel the pages still come from
+  Vercel's CDN. Also a new file `.python-version` (`3.14`): Vercel uses Python 3.12 unless told
+  otherwise, while the project is built and tested on Python 3.14.
+- **Test:** `tests/test_vercel.py::test_d17_the_server_starts_without_the_public_folder` (a
+  read-only copy without `public/` and with `VERCEL=1` starts; `/api/config` and `/api/faq` answer
+  200, `/favicon.ico` and `/` answer 404): failed before the fix with that `RuntimeError`, passes
+  now.
 - **Retest on Vercel:** waits for the new version to be published from GitHub.
 
 ## Mistakes found in the new tests themselves
@@ -297,7 +323,7 @@ stage 2, task 2.4). Done since: one row from 7 November (the "Administration" me
 ## Template for a new defect
 
 ```
-### D-17 <what goes wrong, in a few words> (<where it was found>, P0–P3)
+### D-18 <what goes wrong, in a few words> (<where it was found>, P0–P3)
 
 - **Steps:** ...
 - **Expected:** ...

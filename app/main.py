@@ -14,7 +14,7 @@ from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.openapi.docs import get_swagger_ui_html
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.gzip import GZipMiddleware
@@ -183,9 +183,13 @@ def unknown_api(path: str, request: Request) -> JSONResponse:
 
 
 @app.get("/favicon.ico", include_in_schema=False)
-def favicon() -> FileResponse:
-    """Browsers ask for /favicon.ico by themselves: the lightbulb of the top bar."""
-    return FileResponse(config.PUBLIC_DIR / "favicon.svg", media_type="image/svg+xml")
+def favicon() -> Response:
+    """Browsers ask for /favicon.ico by themselves: the lightbulb of the top bar. On Vercel the
+    public/ folder is not next to the server (defect D-17)."""
+    icon = config.PUBLIC_DIR / "favicon.svg"
+    if not icon.is_file():
+        return Response(status_code=404)
+    return FileResponse(icon, media_type="image/svg+xml")
 
 
 # On Windows the type of a file is looked up in the registry, where ".js" is sometimes
@@ -228,5 +232,7 @@ class Pages(StaticFiles):
         return HTMLResponse(html, status_code=response.status_code, headers={"Vary": "Cookie"})
 
 
-# Everything else is a static page from the public/ folder.
-app.mount("/", Pages(directory=config.PUBLIC_DIR, html=True), name="public")
+# Everything else is a static page from the public/ folder. Vercel sends these files from its own
+# CDN and does not put the folder next to the server (defect D-17): there is nothing to serve here.
+if config.PUBLIC_DIR.is_dir():
+    app.mount("/", Pages(directory=config.PUBLIC_DIR, html=True), name="public")

@@ -34,6 +34,16 @@ def set_read_only(folder: Path, read_only: bool) -> None:
         path.chmod(mode & ~0o222 if read_only else mode | 0o200)
 
 
+def copy_for_vercel(tmp_path: Path) -> tuple[Path, Path]:
+    """The project as Vercel gets it from GitHub, and an empty temporary folder."""
+    project, temp = tmp_path / "project", tmp_path / "tmp"
+    shutil.copytree(ROOT, project, ignore=lambda folder, names: (
+        NOT_ON_VERCEL & set(names) if Path(folder) == ROOT else {"__pycache__"} & set(names)))
+    (project / "data").mkdir()                   # a clone from GitHub has an empty data/ folder
+    temp.mkdir()
+    return project, temp
+
+
 def test_d16_on_vercel_the_data_goes_to_the_temporary_folder(tmp_path):
     show = ("from app import config; print(config.DATA_DIR, config.BASE_URL, config.DEMO_MODE, "
             "config.SEED_DEMO_DATA, config.ATTACHMENT_MAX_MB, sep='|')")
@@ -58,11 +68,7 @@ def test_d16_on_vercel_the_data_goes_to_the_temporary_folder(tmp_path):
 def test_d16_the_site_starts_from_a_read_only_folder_and_adds_the_demo_data(tmp_path):
     """Before the fix every /api request on Vercel answered 500 FUNCTION_INVOCATION_FAILED: the
     server wrote its session key and its database into the read-only data/ folder."""
-    project, temp = tmp_path / "project", tmp_path / "tmp"
-    shutil.copytree(ROOT, project, ignore=lambda folder, names: (
-        NOT_ON_VERCEL & set(names) if Path(folder) == ROOT else {"__pycache__"} & set(names)))
-    (project / "data").mkdir()                   # a clone from GitHub has an empty data/ folder
-    temp.mkdir()
+    project, temp = copy_for_vercel(tmp_path)
     check = textwrap.dedent("""
         from contextlib import closing
         from fastapi.testclient import TestClient
@@ -105,3 +111,29 @@ def test_d16_the_site_starts_from_a_read_only_folder_and_adds_the_demo_data(tmp_
     assert int(requests) > 200                   # the demo requests and the new one
     assert database == "True"
     assert not any((project / "data").iterdir())  # nothing was written into the project
+
+
+def test_d17_the_server_starts_without_the_public_folder(tmp_path):
+    """After the D-16 fix every /api request on Vercel still answered 500 FUNCTION_INVOCATION_FAILED.
+    Vercel sends the files of public/ from its own CDN and does not put the folder next to the
+    server, and the server stopped at start because it could not find public/ to serve it."""
+    project, temp = copy_for_vercel(tmp_path)
+    shutil.rmtree(project / "public")
+    check = textwrap.dedent("""
+        from fastapi.testclient import TestClient
+        from app import config
+        from app.main import app
+
+        with TestClient(app, base_url=config.BASE_URL) as client:
+            print(*(client.get(path).status_code for path in ("/api/config", "/api/faq", "/favicon.ico", "/")),
+                  sep="|")
+    """)
+    set_read_only(project, True)
+    try:
+        started = subprocess.run([sys.executable, "-c", check], cwd=project, capture_output=True, text=True,
+                                 env=vercel(temp, AUTOMATIONS_IN_BACKGROUND="false"), timeout=300)
+    finally:
+        set_read_only(project, False)
+    assert started.returncode == 0, started.stderr[-3000:]
+    # the server answers; the pages and the icon come from Vercel itself, not from this server
+    assert started.stdout.strip().splitlines()[-1] == "200|200|404|404"
