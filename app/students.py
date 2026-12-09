@@ -174,8 +174,12 @@ def unread_requests(conn: sqlite3.Connection, student_id: int) -> set[int]:
 
 
 def mark_seen(conn: sqlite3.Connection, request_id: int) -> None:
-    """The student opened the request: its answers are not new any more."""
-    conn.execute("""UPDATE requests SET student_seen_message =
-                        (SELECT COALESCE(MAX(id), 0) FROM messages WHERE request_id = ?) WHERE id = ?""",
-                 (request_id, request_id))
+    """The student opened the request: its answers are not new any more. Nothing is written when
+    nothing new came: an open page asks for news every few seconds (public/common.js keepFresh)."""
+    seen, latest = conn.execute(
+        """SELECT student_seen_message, (SELECT COALESCE(MAX(id), 0) FROM messages WHERE request_id = ?)
+           FROM requests WHERE id = ?""", (request_id, request_id)).fetchone()
+    if seen is not None and seen >= latest:
+        return
+    conn.execute("UPDATE requests SET student_seen_message = ? WHERE id = ?", (latest, request_id))
     conn.commit()

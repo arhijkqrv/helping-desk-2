@@ -9,7 +9,8 @@ from app import attachments, config, confirmations, db, faq, google_auth, i18n, 
 from app.ai import quality
 from app.schemas import (EmailIn, FaqFeedbackIn, FaqSearchIn, LoginIn, MessageIn, PasswordIn, RatingIn, RequestIn,
                          ResetTokenIn, StudentRegisterIn)
-from app.security import DUMMY_HASH, rate_limit, too_many_wrong_passwords, verify_password, wrong_password
+from app.security import (DUMMY_HASH, rate_limit, too_many_wrong_codes, too_many_wrong_passwords, verify_password,
+                          wrong_code, wrong_password)
 
 router = APIRouter(prefix="/api")
 
@@ -192,10 +193,14 @@ def find_by_code(conn: sqlite3.Connection, code: str, student: dict | None) -> s
     return row
 
 
-@router.get("/track/{code}", dependencies=[Depends(rate_limit("track"))])
+@router.get("/track/{code}", dependencies=[Depends(too_many_wrong_codes)])
 def track_request(code: str, request: Request, student: dict | None = Depends(students.current_student),
                   conn: sqlite3.Connection = Depends(db.get_db)) -> dict:
-    row = find_by_code(conn, code, student)
+    try:
+        row = find_by_code(conn, code, student)
+    except HTTPException:
+        wrong_code(request)            # only a code that opened nothing counts as guessing
+        raise
     if student is not None and row["student_id"] == student["id"]:
         students.mark_seen(conn, row["id"])          # the answers on this page are not new any more
     return services.public_view(conn, row, i18n.language_of(request))

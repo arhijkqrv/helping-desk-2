@@ -107,7 +107,7 @@ user stories file. The table lists what went into each story.
 | 4 | Track Request Status and Analyze Requests | **Iskak Tomiris** | the statuses New → In Progress → Waiting for student → Resolved and the history of changes; the request page for the student; a student sees only their own requests; the department queue with counters, filters and search; analytics by day, category, department and status: response speed, the share answered on time, ratings, the AI's quality; CSV export |
 | 5 | Self-Service FAQ and Answer Suggestions | **Kursakpaev Arkhat** | the FAQ page by department with search; up to three similar answers under the form while the student types; if an answer helps, no request is created and analytics counts it; the FAQ editor (a department keeps its own answers, the admin all of them); an answer from a conversation can be saved as an FAQ answer; the search also uses the topic the AI detects; machine translation of answers into the other two languages (Tilmash) |
 | 6 | Two-Way Communication and Student Feedback | **Amir Khanbibi** | department replies in the request and ready-made answers (templates); internal notes the student does not see; the Waiting for student status: the deadline stops until the student replies; PNG, JPG and PDF files up to 5 MB; the **New answer** label and emails to the student; a rating from 1 to 5 and reopening within 7 days; a reminder and automatic closing if the student goes quiet |
-| 7 | System Integration & Quality Validation | **Amir Khanbibi** | end-to-end tests of a request's path from the form to analytics; the defect log D-01–D-17: every defect has a test that failed before the fix; the **System check** page for the defense; the QA scenarios from the user stories file as Gherkin acceptance tests (25 scenarios); 374 automated tests in total |
+| 7 | System Integration & Quality Validation | **Amir Khanbibi** | end-to-end tests of a request's path from the form to analytics; the defect log D-01–D-18: every defect has a test that failed before the fix; the **System check** page for the defense; the QA scenarios from the user stories file as Gherkin acceptance tests (25 scenarios); 376 automated tests in total |
 
 **Shared by all stories:** the interface in three languages, with the Kazakh text checked against
 the emle.kz dictionary; personal staff accounts and the admin role; password reset and Google
@@ -185,7 +185,7 @@ by itself on the first start. Without the translation model everything works exc
 | AI | scikit-learn: TF-IDF and logistic regression, our own urgency rules |
 | Pages | HTML, CSS and JavaScript, no frameworks |
 | FAQ translation (optional) | Tilmash, a model by ISSAI (Nazarbayev University) |
-| Tests | pytest and Gherkin scenarios: 374 automated tests |
+| Tests | pytest and Gherkin scenarios: 376 automated tests |
 
 ## Project structure
 

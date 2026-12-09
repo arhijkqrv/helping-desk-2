@@ -5,11 +5,14 @@ const trackForm = $("#trackForm");
 const codeInput = $("#codeInput");
 const trackMessage = $("#trackMessage");
 const resultBox = $("#result");
-const REFRESH_SECONDS = 20;
 
-let refreshTimer = null;
-let currentCode = null;
+let currentCode = null;     // the request on the screen; null: nothing to refresh
+let lookups = 0;            // grows with each code the student opens and each answer of a button
+let refreshing = false;     // the page asks for news by itself (keepFresh in public/common.js)
+let live = false;           // the conversation is open: news every few seconds
+let newPace = () => {};     // the conversation was opened or closed
 let lastSnapshot = "";      // what is on the screen now, to skip needless redraws
+let shownMessages = "";     // the messages on the screen, also while the student is writing
 let chosenRating = 0;
 let reopenOpen = false;
 let replyFiles = [];        // files chosen under the message: kept while the page redraws
@@ -35,6 +38,7 @@ async function act(path, body, messageNode, button) {
   button.disabled = true;
   try {
     const request = await api(`/api/track/${encodeURIComponent(currentCode)}/${path}`, { method: "POST", body });
+    lookups += 1;                   // a refresh asked before this answer is older than it
     reopenOpen = false;
     render(request, true);
   } catch (error) {
@@ -52,11 +56,16 @@ async function sendReply(text) {
   let textSent = false;
   try {
     if (text) {
-      render(await api(`/api/track/${code}/messages`, { method: "POST", body: { body: text } }), true);
+      const request = await api(`/api/track/${code}/messages`, { method: "POST", body: { body: text } });
+      lookups += 1;                 // a refresh asked before this answer is older than it
+      render(request, true);
       textSent = true;
     }
     const request = await uploadFiles(`/api/track/${code}/files`, replyFiles, textSent);
-    if (request) render(request, true);
+    if (request) {
+      lookups += 1;
+      render(request, true);
+    }
   } catch (error) {
     if (!textSent && text) $("#replyText").value = text;      // nothing was sent: give the text back
     $("#replyMessage").textContent = error.message;
@@ -64,12 +73,26 @@ async function sendReply(text) {
   }
 }
 
-function conversationBlock(request) {
-  const list = request.messages.length
-    ? h("ol", { class: "conversation" }, request.messages.map((message) =>
+function messageList(request) {
+  return request.messages.length
+    ? h("ol", { class: "conversation", id: "messageList" }, request.messages.map((message) =>
         messageBubble({ ...message, name: message.author === "student" ? t("You") : message.name },
           message.author === "student")))
-    : h("p", { class: "note" }, t("No messages yet. The answer of the desk will appear here."));
+    : h("p", { class: "note", id: "messageList" }, t("No messages yet. The answer of the desk will appear here."));
+}
+
+// The student is writing: only the new messages appear, the form and its text stay as they are.
+// The rest of the page (status, history) follows when the message is sent.
+function showNewMessages(request) {
+  const messages = JSON.stringify(request.messages);
+  const list = $("#messageList");
+  if (!list || messages === shownMessages) return;
+  shownMessages = messages;
+  keepInPlace(() => list.replaceWith(messageList(request)));
+}
+
+function conversationBlock(request) {
+  const list = messageList(request);
 
   let form = null;
   if (request.canReply) {
@@ -158,8 +181,17 @@ function reopenBlock(request) {
 
 function render(request, force) {
   const snapshot = JSON.stringify(request) + reopenOpen;
-  if (!force && (snapshot === lastSnapshot || userIsTyping())) return;
+  if (live !== request.canReply) {
+    live = request.canReply;
+    newPace();
+  }
+  if (!force && snapshot === lastSnapshot) return;
+  if (!force && userIsTyping()) {
+    showNewMessages(request);
+    return;
+  }
   lastSnapshot = snapshot;
+  shownMessages = JSON.stringify(request.messages);
 
   const resolved = request.status === "Resolved";
   const late = !resolved && !request.waitingForStudent && new Date(request.dueAt) < new Date();
@@ -205,11 +237,14 @@ function render(request, force) {
   resultBox.hidden = false;
 }
 
+// quiet: a refresh of the request on the screen. It never hides what the student asked for:
+// an answer that comes after a newer question, or after the answer of a button, is ignored.
 async function lookup(code, quiet) {
-  clearTimeout(refreshTimer);
+  const asked = quiet ? lookups : ++lookups;
   if (!quiet) trackMessage.textContent = "";
   try {
     const request = await api(`/api/track/${encodeURIComponent(code)}`);
+    if (asked !== lookups || (quiet && request.trackingCode !== currentCode)) return;
     if (currentCode !== request.trackingCode) {
       currentCode = request.trackingCode;     // a different request: forget the old drafts
       chosenRating = 0;
@@ -220,12 +255,14 @@ async function lookup(code, quiet) {
     const firstLook = !quiet;
     render(request, !quiet);
     if (firstLook) initStudentNav();       // the answers on this page are not new any more
-    refreshTimer = setTimeout(() => lookup(code, true), REFRESH_SECONDS * 1000);
-  } catch (error) {
-    if (quiet) {                  // keep the last good picture on a background refresh
-      refreshTimer = setTimeout(() => lookup(code, true), REFRESH_SECONDS * 1000);
-      return;
+    if (!refreshing) {
+      refreshing = true;
+      newPace = keepFresh(() => currentCode && lookup(currentCode, true), () => live);
     }
+  } catch (error) {
+    if (quiet || asked !== lookups) return;      // keep the last good picture on a background refresh
+    currentCode = null;                  // the request on the screen is gone: nothing to refresh
+    live = false;
     if (error.status === 401) {          // a request of a student account: sign in first, then come back
       window.location.href = `/student-login.html?next=${encodeURIComponent(`/track.html?code=${code}`)}`;
       return;

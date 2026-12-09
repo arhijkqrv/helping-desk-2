@@ -108,6 +108,17 @@ def test_unknown_tracking_code(client):
     assert "could not find" in response.json()["error"]
 
 
+def test_only_codes_that_open_nothing_count_as_guessing(client, submit):
+    """An open request page asks for news every few seconds (keepFresh in public/common.js), also
+    for many students behind one address: only codes that opened nothing are counted."""
+    code = submit(PORTAL)["trackingCode"]
+    limit = config.RATE_LIMITS["track"][0]
+    assert {client.get(f"/api/track/{code}").status_code for _ in range(limit + 5)} == {200}
+    guesses = [client.get("/api/track/HD-AAAAA-BBBBB").status_code for _ in range(limit + 1)]
+    assert guesses == [404] * limit + [429]
+    assert client.get(f"/api/track/{code}").status_code == 429     # the guesser waits, as after wrong passwords
+
+
 # ------------------------------------------------------------------ staff: auth
 def test_dashboard_needs_login(client):
     assert client.get("/api/department/requests").status_code == 401

@@ -37,6 +37,7 @@ Severity: **P0** critical, blocks publishing · **P1** high · **P2** medium · 
 | D-15 | A fire alarm or plain "smoke" in English got the priority Low (found 6 Dec) | AI urgency rules | P1 | Fixed, retested | `test_d15_*` (9 cases) |
 | D-16 | On Vercel every API request fails: the server writes into a read-only folder (found 8 Dec) | Start-up, settings | P0 | Fixed; retested on Vercel together with D-17 | `test_d16_*` (2) |
 | D-17 | On Vercel the server still stops at start: it looks for `public/`, which Vercel keeps on its CDN (found 8 Dec, D-16 retest) | Start-up | P0 | Fixed, retested on Vercel | `test_d17_*` (1) |
+| D-18 | In a conversation the message of the other side appears only after up to 20 seconds (found 9 Dec) | Request page, dashboard | P1 | Fixed, retested on a copy; on Vercel after publishing | 2 tests (see D-18), manual retest with times |
 
 Regression run after the fixes, 4 Nov 2026: **220 tests passed** (201 earlier tests and 19 new ones), 49 s.
 After D-09, 7 Nov 2026: **286 tests passed**. After D-10, 17 Nov 2026: **290 tests passed**. After D-11–D-14, 17 Nov 2026: **293 tests passed**. After D-15 and the acceptance tests in Gherkin,
@@ -310,6 +311,45 @@ After D-09, 7 Nov 2026: **286 tests passed**. After D-10, 17 Nov 2026: **290 tes
   answers; the student sign-in page shows the demo students; `/favicon.ico` answers 404, as the
   fix intends (the pages use `/favicon.svg` from Vercel's CDN). **Pass.**
 
+### D-18 The message of the other side appears only after up to 20 seconds (found on the published site on 9 December 2026, P1)
+
+- **Steps:** a student opens a request on the request page; a staff member of its department opens
+  the conversation of the same request on the dashboard. One side sends a message.
+- **Expected:** the other side sees it within a few seconds without reloading the page, also while
+  writing an answer.
+- **Actual before the fix:** reported by the team on https://helping-desk-2.vercel.app: the answer
+  of the other side takes long, it does not come at once. The server was not the cause: the
+  published site answered in about 0.5 s (measured from outside, without signing in). The cause
+  was in the pages (read in the code): both asked the server for news only every 20 seconds
+  (`REFRESH_SECONDS = 20` in `public/track.js` and `public/dashboard.js`), so a message waited
+  10 seconds on average and up to 20; while the cursor stood in an answer field, the page did not
+  refresh at all; the dashboard looked into an open conversation only when the queue had changed.
+  A quicker refresh alone would have brought two more problems: every refresh of the request page
+  wrote the "seen" mark into the database, and every refresh counted against the limit for
+  guessing tracking codes (60 a minute per address), which students behind the one address of the
+  university's Wi-Fi would reach together.
+- **Fix:** `public/common.js` `keepFresh()`: while a conversation is open and somebody uses the
+  page, it asks for news every 3 seconds; after 10 minutes without a click or a key, every 20
+  seconds; a hidden tab asks nothing and asks at once when it is shown again or its window comes
+  to the front. While somebody writes, only the list of messages is drawn again (`keepInPlace()`):
+  the text, the cursor and the place on the screen stay. An answer of the server that comes after
+  a newer one is ignored. `app/students.py` `mark_seen()` writes only when a new answer came;
+  `app/security.py` and `app/routes_public.py`: only codes that opened nothing count as guessing,
+  as with wrong passwords.
+- **Test:** `tests/test_api.py::test_only_codes_that_open_nothing_count_as_guessing` and
+  `tests/test_unread.py::test_asking_for_news_writes_only_a_new_answer_as_seen`. Both were written
+  after the fix and then run on a copy with the server code from before it: they failed there
+  (a valid code got 429 after 60 refreshes; 3 refreshes without news wrote the mark 3 times) and
+  pass now. The timing inside the pages has no automatic test: see the retest.
+- **Retest on a copy, 9 Dec:** a copy of the site with demo data and its database in the local
+  Turso stand-in (`tests/turso_server.py`, each database request 3 ms late), a student and a
+  dormitory staff member in two browser tabs. A student message appeared on the dashboard 2.95 s
+  after sending; an answer of the desk appeared on the request page 1.46 s after sending. With
+  half-written answers on both sides (cursor in the field), the new messages appeared and the
+  text, the cursor and its position stayed. A hidden tab sent 0 requests in 8 s and asked 1 ms
+  after it was shown again; after 10 minutes without use, 0 requests in 12 s and one 2 ms after a
+  click. No errors in the browser console. **Pass.** On Vercel: to be retested after publishing.
+
 ## Mistakes found in the new tests themselves
 
 The first run of the end-to-end test failed twice for reasons in the test, not in the site:
@@ -328,7 +368,7 @@ stage 2, task 2.4). Done since: one row from 7 November (the "Administration" me
 ## Template for a new defect
 
 ```
-### D-18 <what goes wrong, in a few words> (<where it was found>, P0–P3)
+### D-19 <what goes wrong, in a few words> (<where it was found>, P0–P3)
 
 - **Steps:** ...
 - **Expected:** ...

@@ -153,6 +153,63 @@ async function api(path, options = {}) {
   return data;
 }
 
+/* ---- news on a page that stays open ---------------------------------------- */
+// A conversation shows the answer of the other side within a few seconds: while it is open and
+// somebody uses the page, the page asks for news every QUICK_SECONDS. After IDLE_MINUTES without a
+// click or a key it asks every SLOW_SECONDS, as all open pages do. A hidden tab asks nothing and
+// asks at once when it is shown again or its window comes to the front. Each question is one small
+// request: the free plans of Vercel and Turso count them.
+const QUICK_SECONDS = 3;
+const SLOW_SECONDS = 20;
+const IDLE_MINUTES = 10;
+let lastUse = Date.now();
+
+const idle = () => Date.now() - lastUse > IDLE_MINUTES * 60 * 1000;
+
+// check(): asks the server and shows what is new. quick(): is a conversation open now?
+// Returns a function to call when quick() changed: the next question comes at the new pace.
+function keepFresh(check, quick) {
+  let timer = null;
+  let asking = false;
+  function wait() {
+    clearTimeout(timer);
+    if (asking || document.hidden) return;       // the question being asked sets the next one
+    timer = setTimeout(ask, (quick() && !idle() ? QUICK_SECONDS : SLOW_SECONDS) * 1000);
+  }
+  async function ask() {
+    clearTimeout(timer);
+    if (asking || document.hidden) return;       // asking now, or nobody sees the page
+    asking = true;
+    try {
+      await check();
+    } catch {
+      /* the next question will try again */
+    }
+    asking = false;
+    wait();
+  }
+  document.addEventListener("visibilitychange", ask);
+  window.addEventListener("focus", ask);
+  for (const type of ["pointerdown", "keydown"]) {
+    document.addEventListener(type, () => {
+      const wasIdle = idle();
+      lastUse = Date.now();
+      if (wasIdle) ask();                        // back after a break: news at once
+    }, true);
+  }
+  wait();
+  return wait;
+}
+
+// New messages appear above the answer being written: the field (and the text the person is
+// typing) stays at the same place on the screen.
+function keepInPlace(change) {
+  const field = document.activeElement !== document.body ? document.activeElement : null;
+  const before = field ? field.getBoundingClientRect().top : 0;
+  change();
+  if (field && field.isConnected) window.scrollBy(0, field.getBoundingClientRect().top - before);
+}
+
 /* ---- formatting ----------------------------------------------------------- */
 // Some browsers know no Kazakh dates and numbers: they write "M10 23" and "1,234.5". So the
 // Kazakh months are written out here, and numbers are written like in Russian: 1 234,5.

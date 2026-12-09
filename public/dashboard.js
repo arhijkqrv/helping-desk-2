@@ -66,6 +66,7 @@ const state = {
   openConversation: new Set(), // ids of cards with the conversation opened
   openMore: new Set(),         // ids of cards with "More" opened
   messages: new Map(),         // id -> loaded conversation
+  talks: 0,                    // grows when this page gets a conversation: an older refresh is ignored
   drafts: new Map(),           // id -> answer being written, kept across redraws
   snapshot: "",                // last data drawn, to skip needless redraws
 };
@@ -84,6 +85,7 @@ function queueAddress() {
   return `/api/department/requests?${params}`;
 }
 
+// true when the list was drawn again
 async function load(quiet) {
   const question = ++state.loads;
   let data;
@@ -92,17 +94,17 @@ async function load(quiet) {
   } catch (error) {
     if (error.status === 401) {
       window.location.href = "/department-login.html";
-      return;
+      return false;
     }
     // never show an empty queue because of an error: keep the list and say what happened
     errorBox.textContent = t("Could not refresh the list: {error}", { error: error.message });
     errorBox.hidden = false;
-    return;
+    return false;
   }
-  if (question !== state.loads) return;      // the filters changed meanwhile: a newer answer is coming
+  if (question !== state.loads) return false;    // the filters changed meanwhile: a newer answer is coming
   errorBox.hidden = true;
   const snapshot = JSON.stringify(data);
-  if (quiet && snapshot === state.snapshot) return;
+  if (quiet && snapshot === state.snapshot) return false;
   state.snapshot = snapshot;
   state.requests = data.requests;
   state.summary = data.summary;
@@ -113,6 +115,7 @@ async function load(quiet) {
   state.total = data.total;
   drawHead();
   drawList();
+  return true;
 }
 
 // A filter or the order changed: the queue starts again from its first page.
@@ -359,11 +362,8 @@ function fillTemplate(template, r) {
     .replaceAll("{department}", nameIn(template.language, "department", r.departmentLabel));
 }
 
-function conversationPanel(r) {
+function messageList(r) {
   const messages = state.messages.get(r.id);
-  const draft = state.drafts.get(r.id) || { text: "", internal: false, then: "", files: [] };
-  const remember = () => state.drafts.set(r.id, draft);
-
   // an answer that was sent to the student can be turned into an FAQ entry
   const bubble = (message) => {
     const node = messageBubble(message, message.author === "staff");
@@ -373,9 +373,28 @@ function conversationPanel(r) {
     }
     return node;
   };
-  const list = !messages ? h("p", { class: "meta" }, t("Loading the conversation..."))
-    : messages.length ? h("ol", { class: "conversation" }, messages.map(bubble))
-      : h("p", { class: "meta" }, t("No messages yet. Write the first answer below."));
+  const where = { "data-messages-of": r.id };
+  return !messages ? h("p", { class: "meta", ...where }, t("Loading the conversation..."))
+    : messages.length ? h("ol", { class: "conversation", ...where }, messages.map(bubble))
+      : h("p", { class: "meta", ...where }, t("No messages yet. Write the first answer below."));
+}
+
+// Somebody writes an answer or chooses from a menu: only the messages of the open conversations
+// are drawn again, the answer being written and the menus stay as they are.
+function showNewMessages() {
+  keepInPlace(() => {
+    for (const r of state.requests) {
+      const list = state.openConversation.has(r.id) && listBox.querySelector(`[data-messages-of="${r.id}"]`);
+      if (list) list.replaceWith(messageList(r));
+    }
+  });
+}
+
+function conversationPanel(r) {
+  const draft = state.drafts.get(r.id) || { text: "", internal: false, then: "", files: [] };
+  const remember = () => state.drafts.set(r.id, draft);
+
+  const list = messageList(r);
   if (r.anonymised) {
     return h("div", { class: "conversation-panel" }, h("p", { class: "meta" }, t("Personal data of this request was removed.")));
   }
@@ -469,13 +488,17 @@ async function sendReply(r, draft, message, button) {
     if (draft.text.trim()) {
       const body = { body: draft.text, internal: draft.internal, ...(then ? { then } : {}) };
       const result = await api(`/api/department/requests/${r.id}/messages`, { method: "POST", body });
+      state.talks += 1;
       state.messages.set(r.id, result.messages);
       draft.text = "";
       textSent = true;
     }
     const extra = { internal: draft.internal ? "1" : "0", ...(then ? { then } : {}) };
     const result = await uploadFiles(`/api/department/requests/${r.id}/files`, draft.files, textSent, extra);
-    if (result) state.messages.set(r.id, result.messages);
+    if (result) {
+      state.talks += 1;
+      state.messages.set(r.id, result.messages);
+    }
     state.drafts.delete(r.id);
   } catch (error) {
     if (!textSent && draft.files.length === filesBefore) {     // nothing went out: all stays as it was
@@ -496,16 +519,20 @@ async function toggleConversation(id) {
   if (state.openConversation.has(id)) {
     state.openConversation.delete(id);
     drawList();
+    newPace();
     return;
   }
   state.openConversation.add(id);
   drawList();
   await loadMessages(id);
+  newPace();
 }
 
 async function loadMessages(id) {
   try {
-    state.messages.set(id, await api(`/api/department/requests/${id}/messages`));
+    const messages = await api(`/api/department/requests/${id}/messages`);
+    state.talks += 1;
+    state.messages.set(id, messages);
     drawList();
   } catch (error) {
     state.openConversation.delete(id);
@@ -581,14 +608,43 @@ function isBusy() {
   return Boolean(active && listBox.contains(active) && ["SELECT", "TEXTAREA"].includes(active.tagName));
 }
 
+// true when an open conversation has something new
 async function refreshOpenConversations() {
-  for (const id of state.openConversation) {
+  let news = false;
+  for (const id of [...state.openConversation]) {
+    const talks = state.talks;
+    let messages;
     try {
-      state.messages.set(id, await api(`/api/department/requests/${id}/messages`));
+      messages = await api(`/api/department/requests/${id}/messages`);
     } catch {
-      /* the next refresh will try again */
+      continue;                   // the next refresh will try again
+    }
+    // an answer was sent or the conversation closed meanwhile: what the page has is newer
+    if (talks !== state.talks || !state.openConversation.has(id)) continue;
+    if (JSON.stringify(messages) !== JSON.stringify(state.messages.get(id))) {
+      state.messages.set(id, messages);
+      news = true;
     }
   }
+  return news;
+}
+
+// An open conversation: news every few seconds (keepFresh in public/common.js); the queue
+// with its counters every REFRESH_SECONDS and when a conversation has something new.
+let newPace = () => {};             // a conversation was opened or closed
+function keepQueueFresh() {
+  let queueAt = Date.now();
+  newPace = keepFresh(async () => {
+    const news = await refreshOpenConversations();
+    if (isBusy()) {
+      if (news) showNewMessages();
+      return;
+    }
+    if (news || Date.now() - queueAt >= REFRESH_SECONDS * 1000) {
+      queueAt = Date.now();
+      if (!(await load(true)) && news && !isBusy()) drawList();
+    }
+  }, () => state.openConversation.size > 0);
 }
 
 async function start() {
@@ -662,15 +718,7 @@ async function start() {
   }
   await load(false);
   if (wanted && state.requests.length === 1) toggleConversation(state.requests[0].id);
-  setInterval(async () => {
-    if (document.hidden || isBusy()) return;
-    const before = state.snapshot;
-    await load(true);
-    if (state.snapshot !== before && state.openConversation.size) {
-      await refreshOpenConversations();       // somebody wrote: show the new messages
-      if (!isBusy()) drawList();
-    }
-  }, REFRESH_SECONDS * 1000);
+  keepQueueFresh();
 }
 
 start().catch((error) => showError(error.message));

@@ -105,3 +105,16 @@ def too_many_wrong_passwords(request: Request) -> None:
 def wrong_password(request: Request) -> None:
     """Count one wrong password for this address."""
     limiter.check("login", client_address(request))
+
+
+# Guessing tracking codes: only the codes that did not open a request are counted. An open
+# request page asks for news every few seconds, also from many students behind one address
+# (the Wi-Fi of the university), and is never stopped.
+def too_many_wrong_codes(request: Request) -> None:
+    """Dependency of the tracking page: refuse when this address has guessed too often."""
+    limiter.check("track", client_address(request), count=False)
+
+
+def wrong_code(request: Request) -> None:
+    """Count one code that did not open a request for this address."""
+    limiter.check("track", client_address(request))
